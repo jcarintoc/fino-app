@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
-import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 
+import { Box } from '@/components/ui/box';
+import { Button, ButtonText } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Divider } from '@/components/ui/divider';
+import { Heading } from '@/components/ui/heading';
+import { HStack } from '@/components/ui/hstack';
+import { Input, InputField } from '@/components/ui/input';
+import { Pressable } from '@/components/ui/pressable';
+import { Switch } from '@/components/ui/switch';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { BackupControls } from '@/features/backup/BackupControls';
 import { CategoryManager } from '@/features/categories/components/CategoryManager';
-import { Card } from '@/shared/components/Card';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
 
@@ -26,116 +35,120 @@ export function SettingsScreen() {
 
   return (
     <ScreenContainer scrollable contentClassName="gap-4">
-      <Text className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
+      <Heading size="2xl" bold className="text-foreground">
         Settings
-      </Text>
+      </Heading>
 
-      <Card className="gap-4">
-        <Text className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-          Currency & Display
-        </Text>
+      <Card className="rounded-2xl">
+        <VStack space="md">
+          <Heading size="md" className="text-foreground">
+            Currency & Display
+          </Heading>
 
-        <View className="gap-2">
-          <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Currency Symbol ({settings.currencySymbol})
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            {CURRENCY_PRESETS.map((sym) => {
-              const active = settings.currencySymbol === sym;
-              return (
-                <Pressable
-                  key={sym}
-                  onPress={() => handleSelectSymbol(sym)}
-                  className={`rounded-xl border px-3.5 py-2 ${
-                    active
-                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
-                      : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950'
-                  }`}
-                >
-                  <Text
-                    className={`text-sm font-semibold ${
+          <VStack space="sm">
+            <Text size="xs" className="font-medium text-muted-foreground">
+              Currency Symbol ({settings.currencySymbol})
+            </Text>
+            <HStack space="xs" className="flex-wrap">
+              {CURRENCY_PRESETS.map((sym) => {
+                const active = settings.currencySymbol === sym;
+                return (
+                  <Pressable
+                    key={sym}
+                    onPress={() => handleSelectSymbol(sym)}
+                    className={`rounded-xl border px-3.5 py-2 data-[active=true]:opacity-80 ${
                       active
-                        ? 'text-emerald-700 dark:text-emerald-300'
-                        : 'text-zinc-800 dark:text-zinc-200'
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border bg-background'
                     }`}
                   >
-                    {sym}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                    <Text
+                      size="sm"
+                      bold
+                      className={active ? 'text-primary' : 'text-foreground'}
+                    >
+                      {sym}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </HStack>
 
-          <View className="mt-1 flex-row gap-2">
-            <TextInput
-              value={customSymbol}
-              onChangeText={setCustomSymbol}
-              placeholder="Custom (e.g. SGD)"
-              placeholderTextColor="#71717A"
-              maxLength={6}
-              className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-            <Pressable
-              onPress={handleApplyCustom}
-              className="items-center justify-center rounded-xl bg-zinc-900 px-4 py-2 dark:bg-zinc-100"
-            >
-              <Text className="text-xs font-semibold text-white dark:text-zinc-900">
-                Apply
+            <HStack space="sm" className="mt-1 items-center">
+              <Input className="h-10 flex-1 rounded-xl bg-background">
+                <InputField
+                  value={customSymbol}
+                  onChangeText={setCustomSymbol}
+                  placeholder="Custom (e.g. SGD)"
+                  maxLength={6}
+                />
+              </Input>
+              <Button
+                size="default"
+                onPress={handleApplyCustom}
+                isDisabled={!customSymbol.trim()}
+                className="h-10 rounded-xl"
+              >
+                <ButtonText>Apply</ButtonText>
+              </Button>
+            </HStack>
+          </VStack>
+
+          <Divider />
+
+          <HStack space="md" className="items-center justify-between">
+            <VStack className="flex-1">
+              <Text size="sm" className="font-medium text-foreground">
+                Decimal Places
               </Text>
-            </Pressable>
-          </View>
-        </View>
+              <Text size="xs" className="text-muted-foreground">
+                Use 0 for currencies like ¥ or 2 for cents
+              </Text>
+            </VStack>
+            <Box className="rounded-xl bg-muted p-1">
+              <HStack space="xs">
+                {[0, 2].map((dec) => {
+                  const active = settings.currencyDecimals === dec;
+                  return (
+                    <Pressable
+                      key={dec}
+                      onPress={() => updateSetting('currency_decimals', String(dec))}
+                      className={`rounded-lg px-3 py-1 ${
+                        active ? 'bg-card shadow-xs' : ''
+                      }`}
+                    >
+                      <Text
+                        size="xs"
+                        bold
+                        className={active ? 'text-foreground' : 'text-muted-foreground'}
+                      >
+                        {dec}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </HStack>
+            </Box>
+          </HStack>
 
-        <View className="flex-row items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
-          <View>
-            <Text className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              Decimal Places
-            </Text>
-            <Text className="text-xs text-zinc-500 dark:text-zinc-400">
-              Use 0 for currencies like ¥ or 2 for cents
-            </Text>
-          </View>
-          <View className="flex-row rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
-            {[0, 2].map((dec) => {
-              const active = settings.currencyDecimals === dec;
-              return (
-                <Pressable
-                  key={dec}
-                  onPress={() => updateSetting('currency_decimals', String(dec))}
-                  className={`rounded-lg px-3 py-1 ${
-                    active ? 'bg-white dark:bg-zinc-900' : ''
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-semibold ${
-                      active
-                        ? 'text-zinc-900 dark:text-zinc-100'
-                        : 'text-zinc-500 dark:text-zinc-400'
-                    }`}
-                  >
-                    {dec}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+          <Divider />
 
-        <View className="flex-row items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
-          <View>
-            <Text className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              Hide Balances
-            </Text>
-            <Text className="text-xs text-zinc-500 dark:text-zinc-400">
-              Mask wallet and net totals on Home & Wallets
-            </Text>
-          </View>
-          <Switch
-            value={settings.hideBalances}
-            onValueChange={(val) => updateSetting('hide_balances', val ? '1' : '0')}
-            trackColor={{ false: '#D4D4D8', true: '#10B981' }}
-          />
-        </View>
+          <HStack space="md" className="items-center justify-between">
+            <VStack className="flex-1">
+              <Text size="sm" className="font-medium text-foreground">
+                Hide Balances
+              </Text>
+              <Text size="xs" className="text-muted-foreground">
+                Mask wallet and net totals on Home & Wallets
+              </Text>
+            </VStack>
+            <Switch
+              value={settings.hideBalances}
+              onValueChange={(val) => updateSetting('hide_balances', val ? '1' : '0')}
+              trackColor={{ false: '#D4D4D8', true: '#10B981' }}
+            />
+          </HStack>
+        </VStack>
       </Card>
 
       <CategoryManager />

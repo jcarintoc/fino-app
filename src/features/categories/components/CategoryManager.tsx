@@ -1,9 +1,15 @@
 import { IconArchive, IconArchiveOff, IconPlus } from '@tabler/icons-react-native';
 import React, { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { Button } from '@/shared/components/Button';
-import { Card } from '@/shared/components/Card';
+import { Box } from '@/components/ui/box';
+import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Heading } from '@/components/ui/heading';
+import { HStack } from '@/components/ui/hstack';
+import { Input, InputField } from '@/components/ui/input';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { COLOR_PALETTE, ICON_MAP, getIconComponent, type IconKey } from '@/shared/constants/iconMap';
 
 import { categoryRepo } from '../api/categoryRepo';
@@ -48,131 +54,156 @@ export function CategoryManager() {
   }
 
   return (
-    <Card className="gap-3">
-      <View className="flex-row items-center justify-between">
-        <Text className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-          Categories
-        </Text>
-        <Pressable
-          onPress={() => setShowAdd((v) => !v)}
-          className="flex-row items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 dark:bg-emerald-950/40"
-        >
-          <IconPlus size={16} color="#10B981" />
-          <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-            {showAdd ? 'Cancel' : 'Add'}
-          </Text>
-        </Pressable>
-      </View>
-
-      <View className="flex-row rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
-        {(['expense', 'income'] as const).map((type) => (
-          <Pressable
-            key={type}
-            onPress={() => setActiveType(type)}
-            className={`flex-1 items-center rounded-lg py-1.5 ${
-              activeType === type ? 'bg-white dark:bg-zinc-900' : ''
-            }`}
+    <Card className="rounded-2xl">
+      <VStack space="md">
+        <HStack className="items-center justify-between">
+          <Heading size="md" className="text-foreground">
+            Categories
+          </Heading>
+          <Button
+            size="sm"
+            variant={showAdd ? 'outline' : 'secondary'}
+            onPress={() => setShowAdd((v) => !v)}
+            className="rounded-lg"
           >
-            <Text
-              className={`text-xs font-semibold capitalize ${
-                activeType === type
-                  ? 'text-zinc-900 dark:text-zinc-100'
-                  : 'text-zinc-500 dark:text-zinc-400'
-              }`}
-            >
-              {type}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+            {!showAdd ? <ButtonIcon as={IconPlus} /> : null}
+            <ButtonText>{showAdd ? 'Cancel' : 'Add'}</ButtonText>
+          </Button>
+        </HStack>
 
-      {showAdd ? (
-        <View className="gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            placeholder="Category name"
-            placeholderTextColor="#71717A"
-            className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-          />
-
-          <View className="flex-row flex-wrap gap-2">
-            {CATEGORY_ICONS.map((key) => {
-              const Icon = ICON_MAP[key];
-              const selected = icon === key;
+        <Box className="rounded-xl bg-muted p-1">
+          <HStack space="xs">
+            {(['expense', 'income'] as const).map((type) => {
+              const active = activeType === type;
               return (
                 <Pressable
-                  key={key}
-                  onPress={() => setIcon(key)}
-                  className={`h-9 w-9 items-center justify-center rounded-lg border ${
-                    selected
-                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
-                      : 'border-zinc-200 dark:border-zinc-700'
+                  key={type}
+                  onPress={() => setActiveType(type)}
+                  className={`flex-1 items-center rounded-lg py-1.5 ${
+                    active ? 'bg-card shadow-xs' : ''
                   }`}
                 >
-                  <Icon size={18} color={selected ? color : '#71717A'} />
+                  <Text
+                    size="xs"
+                    bold
+                    className={`capitalize ${
+                      active ? 'text-foreground' : 'text-muted-foreground'
+                    }`}
+                  >
+                    {type}
+                  </Text>
                 </Pressable>
               );
             })}
-          </View>
+          </HStack>
+        </Box>
 
-          <View className="flex-row flex-wrap gap-2">
-            {COLOR_PALETTE.map((c) => (
-              <Pressable
-                key={c}
-                onPress={() => setColor(c)}
-                className={`h-7 w-7 rounded-full border-2 ${
-                  color === c ? 'border-zinc-900 dark:border-white' : 'border-transparent'
-                }`}
-                style={{ backgroundColor: c }}
-              />
-            ))}
-          </View>
+        {showAdd ? (
+          <Box className="rounded-xl border border-border p-3">
+            <VStack space="md">
+              <Input className="h-10 rounded-xl bg-background">
+                <InputField
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Category name"
+                />
+              </Input>
 
-          <Button label="Save Category" onPress={handleAdd} disabled={!name.trim()} />
-        </View>
-      ) : null}
+              <HStack space="xs" className="flex-wrap">
+                {CATEGORY_ICONS.map((key) => {
+                  const IconComp = ICON_MAP[key];
+                  const selected = icon === key;
+                  return (
+                    <Pressable
+                      key={key}
+                      onPress={() => setIcon(key)}
+                      className={`h-9 w-9 items-center justify-center rounded-lg border data-[active=true]:opacity-80 ${
+                        selected
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border bg-card'
+                      }`}
+                    >
+                      <IconComp size={18} color={selected ? color : '#71717A'} />
+                    </Pressable>
+                  );
+                })}
+              </HStack>
 
-      <View className="gap-2">
-        {categories.map((cat) => {
-          const Icon = getIconComponent(cat.icon);
-          return (
-            <View
-              key={cat.id}
-              className="flex-row items-center justify-between rounded-xl bg-zinc-50 px-3 py-2.5 dark:bg-zinc-950"
-            >
-              <View className="flex-row items-center gap-2.5">
-                <View
-                  className="h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: `${cat.color}20` }}
-                >
-                  <Icon size={16} color={cat.color} />
-                </View>
-                <Text
-                  className={`text-sm font-medium ${
-                    cat.isArchived
-                      ? 'text-zinc-400 line-through dark:text-zinc-600'
-                      : 'text-zinc-900 dark:text-zinc-100'
-                  }`}
-                >
-                  {cat.name}
-                </Text>
-              </View>
+              <HStack space="xs" className="flex-wrap">
+                {COLOR_PALETTE.map((c) => (
+                  <Pressable
+                    key={c}
+                    onPress={() => setColor(c)}
+                    className={`h-7 w-7 rounded-full border-2 ${
+                      color === c ? 'border-foreground' : 'border-transparent'
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </HStack>
 
-              <Pressable
-                onPress={() => categoryRepo.setArchived(cat.id, !cat.isArchived)}
-                className="p-1.5"
+              <Button
+                size="default"
+                onPress={handleAdd}
+                isDisabled={!name.trim()}
+                className="w-full rounded-xl"
               >
-                {cat.isArchived ? (
-                  <IconArchiveOff size={18} color="#10B981" />
-                ) : (
-                  <IconArchive size={18} color="#71717A" />
-                )}
-              </Pressable>
-            </View>
-          );
-        })}
-      </View>
+                <ButtonText>Save Category</ButtonText>
+              </Button>
+            </VStack>
+          </Box>
+        ) : null}
+
+        <VStack space="xs">
+          {categories.map((cat) => {
+            const IconComp = getIconComponent(cat.icon);
+            return (
+              <Box
+                key={cat.id}
+                className="rounded-xl bg-muted/60 px-3 py-2.5"
+              >
+                <HStack className="items-center justify-between">
+                  <HStack space="sm" className="flex-1 items-center pr-2">
+                    <Box
+                      className="h-8 w-8 items-center justify-center rounded-full"
+                      style={{ backgroundColor: `${cat.color}20` }}
+                    >
+                      <IconComp size={16} color={cat.color} />
+                    </Box>
+                    <Text
+                      size="sm"
+                      strikeThrough={cat.isArchived}
+                      isTruncated
+                      numberOfLines={1}
+                      className={`font-medium ${
+                        cat.isArchived ? 'text-muted-foreground' : 'text-foreground'
+                      }`}
+                    >
+                      {cat.name}
+                    </Text>
+                  </HStack>
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onPress={() => categoryRepo.setArchived(cat.id, !cat.isArchived)}
+                    accessibilityLabel={
+                      cat.isArchived ? 'Unarchive category' : 'Archive category'
+                    }
+                  >
+                    <ButtonIcon
+                      as={cat.isArchived ? IconArchiveOff : IconArchive}
+                      className={
+                        cat.isArchived ? 'text-primary' : 'text-muted-foreground'
+                      }
+                    />
+                  </Button>
+                </HStack>
+              </Box>
+            );
+          })}
+        </VStack>
+      </VStack>
     </Card>
   );
 }

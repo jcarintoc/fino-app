@@ -1,23 +1,42 @@
 import React, { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
 
-import { Button } from '@/shared/components/Button';
-import { Card } from '@/shared/components/Card';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+} from '@/components/ui/alert-dialog';
+import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Heading } from '@/components/ui/heading';
+import { HStack } from '@/components/ui/hstack';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 
-import { backupService } from './backupService';
+import { backupService, type BackupPayload } from './backupService';
 
 export function BackupControls() {
   const [busy, setBusy] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [pendingBackup, setPendingBackup] = useState<BackupPayload | null>(null);
+  const [status, setStatus] = useState<{ message: string; isError: boolean } | null>(null);
 
   async function handleExport() {
     setBusy(true);
-    setStatusMessage(null);
+    setStatus(null);
     try {
       await backupService.exportBackup();
-      setStatusMessage('Your backup is ready to save or share.');
+      setStatus({
+        message: 'Your backup is ready to save or share.',
+        isError: false,
+      });
     } catch {
-      setStatusMessage('Unable to create a backup right now.');
+      setStatus({
+        message: 'Unable to create a backup right now.',
+        isError: true,
+      });
     } finally {
       setBusy(false);
     }
@@ -25,66 +44,130 @@ export function BackupControls() {
 
   async function handleRestore() {
     setBusy(true);
-    setStatusMessage(null);
+    setStatus(null);
     try {
       const backup = await backupService.pickBackup();
       if (!backup) return;
-
-      const { accounts, categories, transactions } = backup.data;
-      Alert.alert(
-        'Restore backup?',
-        `Restore ${accounts.length} wallets, ${categories.length} categories, and ${transactions.length} entries? This replaces what is currently on this device.`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Restore',
-            style: 'destructive',
-            onPress: async () => {
-              await backupService.restoreBackup(backup);
-              setStatusMessage('Your data has been restored.');
-            },
-          },
-        ],
-      );
+      setPendingBackup(backup);
     } catch {
-      setStatusMessage("This file isn't a valid Fino backup.");
+      setStatus({
+        message: "This file isn't a valid Fino backup.",
+        isError: true,
+      });
     } finally {
       setBusy(false);
     }
   }
 
+  async function confirmRestore() {
+    if (!pendingBackup) return;
+    setRestoring(true);
+    try {
+      await backupService.restoreBackup(pendingBackup);
+      setPendingBackup(null);
+      setStatus({
+        message: 'Your data has been restored.',
+        isError: false,
+      });
+    } catch {
+      setPendingBackup(null);
+      setStatus({
+        message: 'Unable to restore this backup right now.',
+        isError: true,
+      });
+    } finally {
+      setRestoring(false);
+    }
+  }
+
+  const counts = pendingBackup?.data;
+
   return (
-    <Card className="gap-3">
-      <View className="gap-1">
-        <Text className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-          Backup & Restore
-        </Text>
-        <Text className="text-xs text-zinc-500 dark:text-zinc-400">
-          Save a copy of your wallets, categories, and entries so you can move to a new phone anytime.
-        </Text>
-      </View>
+    <Card className="rounded-2xl">
+      <VStack space="md">
+        <VStack space="xs">
+          <Heading size="md" className="text-foreground">
+            Backup & Restore
+          </Heading>
+          <Text size="xs" className="text-muted-foreground">
+            Save a copy of your wallets, categories, and entries so you can move to a new phone anytime.
+          </Text>
+        </VStack>
 
-      <View className="flex-row gap-2.5">
-        <Button
-          label="Export Backup"
-          onPress={handleExport}
-          disabled={busy}
-          className="flex-1"
-        />
-        <Button
-          label="Restore"
-          variant="secondary"
-          onPress={handleRestore}
-          disabled={busy}
-          className="flex-1"
-        />
-      </View>
+        <HStack space="sm">
+          <Button
+            size="default"
+            onPress={handleExport}
+            isDisabled={busy}
+            className="flex-1 rounded-xl"
+          >
+            {busy ? <ButtonSpinner /> : null}
+            <ButtonText>Export Backup</ButtonText>
+          </Button>
+          <Button
+            size="default"
+            variant="secondary"
+            onPress={handleRestore}
+            isDisabled={busy}
+            className="flex-1 rounded-xl"
+          >
+            <ButtonText>Restore</ButtonText>
+          </Button>
+        </HStack>
 
-      {statusMessage ? (
-        <Text className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-          {statusMessage}
-        </Text>
-      ) : null}
+        {status ? (
+          <Text
+            size="xs"
+            className={`font-medium ${
+              status.isError ? 'text-destructive' : 'text-primary'
+            }`}
+          >
+            {status.message}
+          </Text>
+        ) : null}
+      </VStack>
+
+      <AlertDialog
+        isOpen={Boolean(pendingBackup)}
+        onClose={() => {
+          if (!restoring) setPendingBackup(null);
+        }}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Heading size="lg" className="text-foreground">
+              Restore backup?
+            </Heading>
+          </AlertDialogHeader>
+          <AlertDialogBody className="mt-2 mb-4">
+            <Text size="sm" className="text-muted-foreground">
+              {counts
+                ? `Restore ${counts.accounts.length} wallets, ${counts.categories.length} categories, and ${counts.transactions.length} entries? This replaces what is currently on this device.`
+                : ''}
+            </Text>
+          </AlertDialogBody>
+          <AlertDialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onPress={() => setPendingBackup(null)}
+              isDisabled={restoring}
+            >
+              <ButtonText>Cancel</ButtonText>
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onPress={confirmRestore}
+              isDisabled={restoring}
+            >
+              {restoring ? <ButtonSpinner /> : null}
+              <ButtonText>{restoring ? 'Restoring...' : 'Restore'}</ButtonText>
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
