@@ -1,6 +1,11 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
 
+import { Box } from '@/components/ui/box';
+import { HStack } from '@/components/ui/hstack';
+import { Pressable } from '@/components/ui/pressable';
+import { Progress, ProgressFilledTrack } from '@/components/ui/progress';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { DbIcon } from '@/shared/constants/iconMap';
 import { formatMoney } from '@/shared/utils/money';
 
@@ -24,44 +29,46 @@ export function CategoryProgressBar({
   return (
     <Pressable
       onPress={onPress}
-      className={`gap-2 rounded-2xl border p-3.5 ${
+      className={`rounded-2xl border p-3.5 data-[active=true]:opacity-85 ${
         selected
-          ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30'
-          : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+          ? 'border-primary bg-primary/10'
+          : 'border-border bg-card'
       }`}
     >
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-2.5">
-          <View
-            className="h-8 w-8 items-center justify-center rounded-full"
-            style={{ backgroundColor: `${item.categoryColor}20` }}
-          >
-            <DbIcon name={item.categoryIcon} size={16} color={item.categoryColor} />
-          </View>
-          <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            {item.categoryName}
-          </Text>
-        </View>
+      <VStack space="sm">
+        <HStack className="items-center justify-between">
+          <HStack space="sm" className="flex-1 items-center pr-2">
+            <Box
+              className="h-8 w-8 items-center justify-center rounded-full"
+              style={{ backgroundColor: `${item.categoryColor}20` }}
+            >
+              <DbIcon name={item.categoryIcon} size={16} color={item.categoryColor} />
+            </Box>
+            <Text
+              size="sm"
+              bold
+              isTruncated
+              numberOfLines={1}
+              className="text-foreground"
+            >
+              {item.categoryName}
+            </Text>
+          </HStack>
 
-        <View className="items-end">
-          <Text className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-            {formatMoney(item.totalMinor, currencySymbol, currencyDecimals)}
-          </Text>
-          <Text className="text-xs text-zinc-500 dark:text-zinc-400">
-            {item.percentage}%
-          </Text>
-        </View>
-      </View>
+          <VStack className="items-end">
+            <Text size="sm" bold className="tabular-nums text-foreground">
+              {formatMoney(item.totalMinor, currencySymbol, currencyDecimals)}
+            </Text>
+            <Text size="xs" className="tabular-nums text-muted-foreground">
+              {item.percentage}%
+            </Text>
+          </VStack>
+        </HStack>
 
-      <View className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-        <View
-          className="h-full rounded-full"
-          style={{
-            width: `${Math.max(item.percentage, 3)}%`,
-            backgroundColor: item.categoryColor,
-          }}
-        />
-      </View>
+        <Progress value={Math.max(item.percentage, 3)} className="bg-muted">
+          <ProgressFilledTrack style={{ backgroundColor: item.categoryColor }} />
+        </Progress>
+      </VStack>
     </Pressable>
   );
 }

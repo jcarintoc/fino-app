@@ -1,9 +1,14 @@
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
 
-import { Card } from '@/shared/components/Card';
+import { Button, ButtonIcon } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Heading } from '@/components/ui/heading';
+import { HStack } from '@/components/ui/hstack';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { formatTime, getDayLabel, toLocalDateKey } from '@/shared/utils/date';
@@ -32,43 +37,62 @@ export function AnalyticsScreen() {
 
   return (
     <ScreenContainer scrollable contentClassName="gap-4">
-      <Text className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
+      <Heading size="2xl" bold className="text-foreground">
         Analytics
-      </Text>
+      </Heading>
 
-      <View className="flex-row items-center justify-between rounded-2xl border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-        <Pressable onPress={prevMonth} className="rounded-lg p-1.5 active:bg-zinc-100 dark:active:bg-zinc-800">
-          <IconChevronLeft size={20} color="#71717A" />
-        </Pressable>
-        <Text className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{monthLabel}</Text>
-        <Pressable onPress={nextMonth} className="rounded-lg p-1.5 active:bg-zinc-100 dark:active:bg-zinc-800">
-          <IconChevronRight size={20} color="#71717A" />
-        </Pressable>
-      </View>
+      <Card size="sm" className="rounded-2xl px-2 py-1.5">
+        <HStack className="items-center justify-between">
+          <Button
+            variant="ghost"
+            size="icon"
+            onPress={prevMonth}
+            accessibilityLabel="Previous month"
+          >
+            <ButtonIcon as={IconChevronLeft} className="text-muted-foreground" />
+          </Button>
+          <Text size="md" bold className="text-foreground">
+            {monthLabel}
+          </Text>
+          <Button
+            variant="ghost"
+            size="icon"
+            onPress={nextMonth}
+            accessibilityLabel="Next month"
+          >
+            <ButtonIcon as={IconChevronRight} className="text-muted-foreground" />
+          </Button>
+        </HStack>
+      </Card>
 
-      <Card className="bg-zinc-900 dark:bg-zinc-800 border-0">
-        <Text className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-          Monthly Total Spend
-        </Text>
-        <Text className="mt-1 text-3xl font-bold text-white">
-          {settings.hideBalances
-            ? '••••••'
-            : formatMoney(
-                breakdown.totalExpenseMinor,
-                settings.currencySymbol,
-                settings.currencyDecimals,
-              )}
-        </Text>
+      <Card className="rounded-2xl">
+        <VStack space="xs">
+          <Text
+            size="xs"
+            className="font-medium uppercase tracking-wider text-muted-foreground"
+          >
+            Monthly Total Spend
+          </Text>
+          <Heading size="3xl" bold className="tabular-nums text-foreground">
+            {settings.hideBalances
+              ? '••••••'
+              : formatMoney(
+                  breakdown.totalExpenseMinor,
+                  settings.currencySymbol,
+                  settings.currencyDecimals,
+                )}
+          </Heading>
+        </VStack>
       </Card>
 
       {breakdown.categories.length === 0 ? (
-        <View className="items-center py-8">
-          <Text className="text-sm text-zinc-500 dark:text-zinc-400">
+        <Card size="sm" className="items-center rounded-2xl py-8">
+          <Text size="sm" className="text-muted-foreground">
             No expenses recorded for this month.
           </Text>
-        </View>
+        </Card>
       ) : (
-        <View className="gap-2.5">
+        <VStack space="sm">
           {breakdown.categories.map((cat) => (
             <CategoryProgressBar
               key={cat.categoryId}
@@ -79,35 +103,46 @@ export function AnalyticsScreen() {
               onPress={() => toggleCategory(cat.categoryId)}
             />
           ))}
-        </View>
+        </VStack>
       )}
 
       {selectedCategoryId && categoryTransactions.length > 0 ? (
-        <View className="gap-2 pt-1">
-          <Text className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+        <VStack space="sm" className="pt-1">
+          <Text
+            size="xs"
+            bold
+            className="uppercase tracking-wider text-muted-foreground"
+          >
             Filtered Transactions
           </Text>
           {categoryTransactions.map((txn) => (
             <Pressable
               key={txn.id}
               onPress={() => router.push(`/transaction/${txn.id}`)}
-              className="flex-row items-center justify-between rounded-2xl border border-zinc-200 bg-white px-3.5 py-3 dark:border-zinc-800 dark:bg-zinc-900"
+              className="rounded-2xl border border-border bg-card px-3.5 py-3 data-[active=true]:bg-muted"
             >
-              <View className="flex-1 pr-2">
-                <Text numberOfLines={1} className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                  {txn.note || txn.accountName}
+              <HStack space="md" className="items-center justify-between">
+                <VStack className="flex-1 pr-2">
+                  <Text
+                    size="sm"
+                    isTruncated
+                    numberOfLines={1}
+                    className="font-medium text-foreground"
+                  >
+                    {txn.note || txn.accountName}
+                  </Text>
+                  <Text size="xs" className="text-muted-foreground">
+                    {getDayLabel(toLocalDateKey(txn.transactedAt))} · {formatTime(txn.transactedAt)}
+                    {txn.note ? ` · ${txn.accountName}` : ''}
+                  </Text>
+                </VStack>
+                <Text size="sm" bold className="tabular-nums text-foreground">
+                  -{formatMoney(txn.amountMinor, settings.currencySymbol, settings.currencyDecimals)}
                 </Text>
-                <Text className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {getDayLabel(toLocalDateKey(txn.transactedAt))} · {formatTime(txn.transactedAt)}
-                  {txn.note ? ` · ${txn.accountName}` : ''}
-                </Text>
-              </View>
-              <Text className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                -{formatMoney(txn.amountMinor, settings.currencySymbol, settings.currencyDecimals)}
-              </Text>
+              </HStack>
             </Pressable>
           ))}
-        </View>
+        </VStack>
       ) : null}
     </ScreenContainer>
   );
