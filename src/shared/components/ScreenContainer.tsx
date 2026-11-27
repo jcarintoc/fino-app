@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, View, type ViewProps } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface ScreenContainerProps extends ViewProps {
   children: React.ReactNode;
@@ -17,25 +17,30 @@ export function ScreenContainer({
   scrollable = false,
   className = '',
   contentClassName = '',
+  style,
   ...props
 }: ScreenContainerProps) {
+  const insets = useSafeAreaInsets();
+
   return (
-    <SafeAreaView
-      edges={['top', 'left', 'right']}
-      className={`flex-1 bg-zinc-50 dark:bg-zinc-950 ${className}`}
+    <View
+      style={[{ flex: 1, paddingTop: insets.top }, style]}
+      className={`bg-zinc-50 dark:bg-zinc-950 ${className}`}
       {...props}
     >
       {scrollable ? (
         <ScrollView
-          className="flex-1"
+          style={{ flex: 1 }}
           contentContainerClassName={`px-4 pb-24 pt-3 ${contentClassName}`}
           showsVerticalScrollIndicator={false}
         >
           {children}
         </ScrollView>
       ) : (
-        <View className={`flex-1 px-4 pt-3 ${contentClassName}`}>{children}</View>
+        <View style={{ flex: 1 }} className={`px-4 pt-3 ${contentClassName}`}>
+          {children}
+        </View>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
