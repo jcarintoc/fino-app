@@ -1,31 +1,31 @@
-import { IconReceipt } from '@tabler/icons-react-native';
-import { router } from 'expo-router';
-import React from 'react';
-import { SectionList } from 'react-native';
+import { IconReceipt } from "@tabler/icons-react-native";
+import { router } from "expo-router";
+import React from "react";
+import { SectionList } from "react-native";
 
-import { Box } from '@/components/ui/box';
-import { Button, ButtonText } from '@/components/ui/button';
-import { Heading } from '@/components/ui/heading';
-import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
-import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
-import { ScreenContainer } from '@/shared/components/ScreenContainer';
-import { useSettings } from '@/shared/hooks/useSettings';
-import { formatMoney } from '@/shared/utils/money';
+import { Box } from "@/components/ui/box";
+import { Button, ButtonText } from "@/components/ui/button";
+import { Heading } from "@/components/ui/heading";
+import { HStack } from "@/components/ui/hstack";
+import { Icon } from "@/components/ui/icon";
+import { Text } from "@/components/ui/text";
+import { VStack } from "@/components/ui/vstack";
+import { ScreenContainer } from "@/shared/components/ScreenContainer";
+import { useSettings } from "@/shared/hooks/useSettings";
+import { formatMoney } from "@/shared/utils/money";
 
-import { DailySummaryHeader } from '../components/DailySummaryHeader';
-import { TransactionRow } from '../components/TransactionRow';
-import { useTransactions } from '../hooks/useTransactions';
+import { DailySummaryHeader } from "../components/DailySummaryHeader";
+import { TransactionRow } from "../components/TransactionRow";
+import { useTransactions } from "../hooks/useTransactions";
 
 export function TransactionsFeedScreen() {
   const { groups, summary } = useTransactions();
   const { settings, updateSetting } = useSettings();
 
-  const todayLabel = new Date().toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
+  const todayLabel = new Date().toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
   });
 
   const sections = groups.map((g) => ({
@@ -40,7 +40,7 @@ export function TransactionsFeedScreen() {
         sections={sections}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 104, gap: 8 }}
+        contentContainerStyle={{ paddingBottom: 104, gap: 26 }}
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
           <VStack space="md" className="w-full">
@@ -61,7 +61,10 @@ export function TransactionsFeedScreen() {
               currencyDecimals={settings.currencyDecimals}
               hideBalances={settings.hideBalances}
               onToggleHide={() =>
-                updateSetting('hide_balances', settings.hideBalances ? '0' : '1')
+                updateSetting(
+                  "hide_balances",
+                  settings.hideBalances ? "0" : "1",
+                )
               }
             />
           </VStack>
@@ -78,7 +81,12 @@ export function TransactionsFeedScreen() {
             {section.expenseTotalMinor > 0 ? (
               <Box className="rounded-full bg-muted px-2.5 py-0.5">
                 <Text size="xs" className="font-medium text-muted-foreground">
-                  -{formatMoney(section.expenseTotalMinor, settings.currencySymbol, settings.currencyDecimals)}
+                  -
+                  {formatMoney(
+                    section.expenseTotalMinor,
+                    settings.currencySymbol,
+                    settings.currencyDecimals,
+                  )}
                 </Text>
               </Box>
             ) : null}
@@ -93,7 +101,10 @@ export function TransactionsFeedScreen() {
           />
         )}
         ListEmptyComponent={
-          <VStack space="md" className="mt-6 items-center rounded-3xl border border-border bg-card px-6 py-8">
+          <VStack
+            space="md"
+            className="mt-6 items-center rounded-3xl border border-border bg-card px-6 py-8"
+          >
             <Box className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
               <Icon as={IconReceipt} size="xl" className="text-primary" />
             </Box>
@@ -102,12 +113,13 @@ export function TransactionsFeedScreen() {
                 No entries yet
               </Heading>
               <Text size="sm" className="text-center text-muted-foreground">
-                Tap the + button below to record your first expense, income, or transfer.
+                Tap the + button below to record your first expense, income, or
+                transfer.
               </Text>
             </VStack>
             <Button
               size="lg"
-              onPress={() => router.push('/transaction/new')}
+              onPress={() => router.push("/transaction/new")}
               className="mt-1 rounded-full px-6"
             >
               <ButtonText>Log Entry</ButtonText>

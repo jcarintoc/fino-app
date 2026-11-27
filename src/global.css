@@ -23,11 +23,12 @@
     --muted-foreground: 115 115 115;
     --accent: 245 245 245;
     --accent-foreground: 23 23 23;
-    --destructive: 225 29 72;
+    --destructive: 251, 44, 54;
     --destructive-foreground: 250 250 250;
-    --info: 37 99 235;
+    --info: 81, 162, 255;
     --warning: 217 119 6;
-    --border: 229 229 229;
+    --border: 238 238 238;
+    --success: 0, 201, 80;
     --input: 229 229 229;
     --ring: 23 23 23;
   }
@@ -48,11 +49,12 @@
       --muted-foreground: 161 161 161;
       --accent: 38 38 38;
       --accent-foreground: 250 250 250;
-      --destructive: 251 113 133;
+      --destructive: 255, 100, 103;
       --destructive-foreground: 250 250 250;
       --info: 96 165 250;
       --warning: 251 191 36;
-      --border: 38 38 38;
+      --border: 28 28 28;
+      --success: 5, 223, 114;
       --input: 38 38 38;
       --ring: 212 212 212;
     }
@@ -79,6 +81,7 @@
   --color-info: rgb(var(--info));
   --color-warning: rgb(var(--warning));
   --color-border: rgb(var(--border));
+  --color-success: rgb(var(--success));
   --color-input: rgb(var(--input));
   --color-ring: rgb(var(--ring));
 }

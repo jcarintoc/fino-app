@@ -38,11 +38,13 @@ export function DailySummaryHeader({
     >
       <VStack className="flex-1 justify-between">
         <HStack className="items-center justify-between">
-          <Box className="rounded-full bg-primary-foreground/15 px-3 py-1">
-            <Text size="xs" bold className="tracking-wide text-primary-foreground">
-              Total Balance
-            </Text>
-          </Box>
+          <Text
+            size="xs"
+            bold
+            className="tracking-wide text-primary-foreground"
+          >
+            Total Balance
+          </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
@@ -59,7 +61,7 @@ export function DailySummaryHeader({
           </Pressable>
         </HStack>
 
-        <Box className="-translate-y-4">
+        <Box className="-translate-y-8">
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
@@ -77,18 +79,26 @@ export function DailySummaryHeader({
 
         <HStack space="sm">
           <Box className="flex-1">
-            <Text size="xs" className="text-primary-foreground/70">
+            <Text size="xs" className="text-background opacity-75">
               Spent Today
             </Text>
-            <Text size="md" bold className="mt-0.5 tabular-nums text-primary-foreground">
+            <Text
+              size="md"
+              bold
+              className="mt-0.5 tabular-nums text-primary-foreground"
+            >
               {mask(summary.todayExpenseMinor)}
             </Text>
           </Box>
           <Box className="flex-1">
-            <Text size="xs" className="text-primary-foreground/70">
+            <Text size="xs" className="text-background opacity-75">
               This Month
             </Text>
-            <Text size="md" bold className="mt-0.5 tabular-nums text-primary-foreground">
+            <Text
+              size="md"
+              bold
+              className="mt-0.5 tabular-nums text-primary-foreground"
+            >
               {mask(summary.monthExpenseMinor)}
             </Text>
           </Box>
