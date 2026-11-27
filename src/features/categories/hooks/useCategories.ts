@@ -15,7 +15,7 @@ export function useCategories(options?: { type?: CategoryType; includeArchived?:
   }, [type, includeArchived]);
 
   useEffect(() => {
-    reload();
+    void Promise.resolve().then(reload);
     return dbEvents.subscribe('categories', reload);
   }, [reload]);
 

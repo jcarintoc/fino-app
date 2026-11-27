@@ -40,7 +40,7 @@ export function useSettings() {
   }, []);
 
   useEffect(() => {
-    reload();
+    void Promise.resolve().then(reload);
     return dbEvents.subscribe('settings', reload);
   }, [reload]);
 

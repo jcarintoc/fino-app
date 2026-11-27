@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { getIconComponent } from '@/shared/constants/iconMap';
+import { DbIcon } from '@/shared/constants/iconMap';
 import { formatMoney } from '@/shared/utils/money';
 
 import type { CategoryBreakdownItem } from '../api/analyticsRepo';
@@ -21,8 +21,6 @@ export function CategoryProgressBar({
   selected,
   onPress,
 }: CategoryProgressBarProps) {
-  const Icon = getIconComponent(item.categoryIcon);
-
   return (
     <Pressable
       onPress={onPress}
@@ -38,7 +36,7 @@ export function CategoryProgressBar({
             className="h-8 w-8 items-center justify-center rounded-full"
             style={{ backgroundColor: `${item.categoryColor}20` }}
           >
-            <Icon size={16} color={item.categoryColor} />
+            <DbIcon name={item.categoryIcon} size={16} color={item.categoryColor} />
           </View>
           <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             {item.categoryName}

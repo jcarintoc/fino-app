@@ -30,7 +30,7 @@ export function useTransactions() {
   }, []);
 
   useEffect(() => {
-    reload();
+    void Promise.resolve().then(reload);
     const unsubTxns = dbEvents.subscribe('transactions', reload);
     const unsubAccounts = dbEvents.subscribe('accounts', reload);
     const unsubCategories = dbEvents.subscribe('categories', reload);

@@ -36,7 +36,7 @@ export function useMonthlyAnalytics() {
   }, [year, monthIndex, selectedCategoryId]);
 
   useEffect(() => {
-    reload();
+    void Promise.resolve().then(reload);
     const unsubTxns = dbEvents.subscribe('transactions', reload);
     const unsubCats = dbEvents.subscribe('categories', reload);
     return () => {

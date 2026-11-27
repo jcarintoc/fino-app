@@ -18,7 +18,7 @@ import {
   IconWallet,
   type IconProps,
 } from '@tabler/icons-react-native';
-import type { ComponentType } from 'react';
+import React, { type ComponentType } from 'react';
 
 export type TablerIconComponent = ComponentType<IconProps>;
 
@@ -58,4 +58,16 @@ export const COLOR_PALETTE = [
 
 export function getIconComponent(key: string): TablerIconComponent {
   return key in ICON_MAP ? ICON_MAP[key as IconKey] : IconTag;
+}
+
+export function DbIcon({
+  name,
+  size = 20,
+  color,
+}: {
+  name: string;
+  size?: number;
+  color?: string;
+}) {
+  return React.createElement(getIconComponent(name), { size, color });
 }

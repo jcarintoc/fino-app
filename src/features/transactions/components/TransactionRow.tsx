@@ -2,7 +2,7 @@ import { IconArrowsLeftRight } from '@tabler/icons-react-native';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { getIconComponent } from '@/shared/constants/iconMap';
+import { DbIcon } from '@/shared/constants/iconMap';
 import { formatTime } from '@/shared/utils/date';
 import { formatSignedMoney } from '@/shared/utils/money';
 
@@ -22,9 +22,6 @@ export function TransactionRow({
   onPress,
 }: TransactionRowProps) {
   const isTransfer = transaction.type === 'transfer';
-  const Icon = isTransfer
-    ? IconArrowsLeftRight
-    : getIconComponent(transaction.categoryIcon ?? 'tag');
   const iconColor = isTransfer ? '#3B82F6' : transaction.categoryColor ?? '#64748B';
 
   const title = isTransfer
@@ -54,7 +51,11 @@ export function TransactionRow({
           className="h-10 w-10 items-center justify-center rounded-full"
           style={{ backgroundColor: `${iconColor}20` }}
         >
-          <Icon size={20} color={iconColor} />
+          {isTransfer ? (
+            <IconArrowsLeftRight size={20} color={iconColor} />
+          ) : (
+            <DbIcon name={transaction.categoryIcon ?? 'tag'} size={20} color={iconColor} />
+          )}
         </View>
         <View className="flex-1">
           <Text numberOfLines={1} className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">

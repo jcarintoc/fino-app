@@ -14,7 +14,7 @@ export function useWallets(options?: { includeArchived?: boolean }) {
   }, [includeArchived]);
 
   useEffect(() => {
-    reload();
+    void Promise.resolve().then(reload);
     const unsubAccounts = dbEvents.subscribe('accounts', reload);
     const unsubTxns = dbEvents.subscribe('transactions', reload);
     return () => {

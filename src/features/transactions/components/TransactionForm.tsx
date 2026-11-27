@@ -42,7 +42,8 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
 
   const [type, setType] = useState<TransactionType>('expense');
   const [amountText, setAmountText] = useState('0');
-  const [accountId, setAccountId] = useState<string | null>(settings.lastAccountId);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const effectiveAccountId = accountId ?? (isEditing ? null : settings.lastAccountId);
   const [toAccountId, setToAccountId] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -64,17 +65,11 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
     });
   }, [transactionId, settings.currencyDecimals]);
 
-  useEffect(() => {
-    if (!isEditing && !accountId && settings.lastAccountId) {
-      setAccountId(settings.lastAccountId);
-    }
-  }, [isEditing, accountId, settings.lastAccountId]);
-
   async function handleSave() {
     const input: TransactionInput = {
       type,
       amountMinor: parseMoneyToMinor(amountText, settings.currencyDecimals) ?? 0,
-      accountId: accountId ?? '',
+      accountId: effectiveAccountId ?? '',
       toAccountId: type === 'transfer' ? toAccountId : null,
       categoryId: type === 'transfer' ? null : categoryId,
       note: note.trim() || null,
@@ -177,7 +172,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
               {type === 'transfer' ? 'From Wallet' : 'Wallet'}
             </Text>
             <WalletPicker
-              selectedId={accountId}
+              selectedId={effectiveAccountId}
               onSelect={setAccountId}
               autoSelectFirst
             />
@@ -190,7 +185,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
               </Text>
               <WalletPicker
                 selectedId={toAccountId}
-                excludeId={accountId}
+                excludeId={effectiveAccountId}
                 onSelect={setToAccountId}
               />
             </View>

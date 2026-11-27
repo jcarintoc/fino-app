@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { getIconComponent } from '@/shared/constants/iconMap';
+import { DbIcon } from '@/shared/constants/iconMap';
 import { formatMoney } from '@/shared/utils/money';
 
 import type { WalletWithBalance } from '../types/wallet.types';
@@ -21,8 +21,6 @@ export function WalletCard({
   hideBalances = false,
   onPress,
 }: WalletCardProps) {
-  const Icon = getIconComponent(wallet.icon);
-
   return (
     <Pressable
       onPress={onPress}
@@ -33,7 +31,7 @@ export function WalletCard({
           className="h-11 w-11 items-center justify-center rounded-full"
           style={{ backgroundColor: `${wallet.color}20` }}
         >
-          <Icon size={22} color={wallet.color} />
+          <DbIcon name={wallet.icon} size={22} color={wallet.color} />
         </View>
         <View>
           <Text
