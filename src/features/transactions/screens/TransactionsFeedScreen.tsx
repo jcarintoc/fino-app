@@ -31,7 +31,7 @@ export function TransactionsFeedScreen() {
         sections={sections}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 24, gap: 8 }}
+        contentContainerStyle={{ paddingBottom: 104, gap: 8 }}
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
           <DailySummaryHeader
