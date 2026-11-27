@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/shared/components/PlaceholderScreen';
+import { TransactionsFeedScreen } from '@/features/transactions/screens/TransactionsFeedScreen';
 
 export default function HomeTabRoute() {
-  return <PlaceholderScreen title="Fino Home" subtitle="Daily transactions feed will appear here." />;
+  return <TransactionsFeedScreen />;
 }

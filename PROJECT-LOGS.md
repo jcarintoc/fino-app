@@ -27,3 +27,8 @@ Persistent agent and project memory linked from `[[BRAIN]]`.
 - **asked:** Implement Milestone 3 of the Phase 1 MVP plan
 - **decided:** Built `settings` (currency symbol, decimals, balance masking), `categories` (`CategoryGrid`, `CategoryManager` for custom creation & archiving), and `wallets` (`walletRepo` with SQL derived balances, `WalletsScreen`, `WalletFormScreen`, `WalletPicker`), plus shared `useCurrencySettings` hook to preserve vertical slice isolation
 - **shipped:** Wired `wallets`, `settings`, and `account/[id]` routes; `npx tsc --noEmit` passed with 0 errors
+
+### 2026-11-27 — Phase 1 Milestone 4 (Quick-Log & Home Feed)
+- **asked:** Implement Milestone 4 of the Phase 1 MVP plan
+- **decided:** Built `transactions` (`transactionSchema`, `transactionRepo` with summary totals & `last_account_id` persistence, `useTransactions`, shared `TransactionForm` + thumb-zone `Numpad`, `QuickLogScreen`, `EditTransactionScreen`, `DailySummaryHeader`, `TransactionRow`, `TransactionsFeedScreen`) plus self-contained `CategoryGrid` and `WalletPicker`
+- **shipped:** Wired `(tabs)/index`, `transaction/new`, and `transaction/[id]` routes; `npx tsc --noEmit` passed with 0 errors

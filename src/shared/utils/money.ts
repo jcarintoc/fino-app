@@ -15,6 +15,18 @@ export function formatMoney(
   return `${isNegative ? '-' : ''}${currencySymbol}${formatted}`;
 }
 
+export function formatSignedMoney(
+  amountMinor: number,
+  type: 'expense' | 'income' | 'transfer',
+  currencySymbol = '$',
+  decimals = 2,
+): string {
+  const formatted = formatMoney(Math.abs(amountMinor), currencySymbol, decimals);
+  if (type === 'income') return `+${formatted}`;
+  if (type === 'expense') return `-${formatted}`;
+  return formatted;
+}
+
 /**
  * Parses a decimal string (e.g., "-14.75" or "14.75") into integer minor units.
  */

@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/shared/components/PlaceholderScreen';
+import { TransactionForm } from '@/features/transactions/components/TransactionForm';
 
 export default function NewTransactionRoute() {
-  return <PlaceholderScreen title="Quick Log" showClose />;
+  return <TransactionForm />;
 }
