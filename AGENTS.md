@@ -58,3 +58,4 @@ Docs: https://docs.expo.dev/eas/index.md
 
 - Keep changes modular and strictly typed; verify types before completing tasks.
 - Follow stack-specific rules inside `.agents/rules/`.
+- Use the skills for expo and eas inside `.agents/skills/`
