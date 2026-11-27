@@ -1,6 +1,11 @@
 import { IconBackspace } from '@tabler/icons-react-native';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 
 interface NumpadProps {
   value: string;
@@ -49,43 +54,53 @@ export function Numpad({
   }
 
   return (
-    <View className="gap-2">
+    <VStack space="xs">
       {ROWS.map((row, rowIndex) => (
-        <View key={rowIndex} className="flex-row gap-2">
+        <HStack key={rowIndex} space="xs">
           {row.map((key) => {
             if (key === '.' && !allowDecimal) {
               return (
                 <Pressable
                   key="clear"
                   onPress={() => onChange('0')}
-                  className="h-12 flex-1 items-center justify-center rounded-xl bg-zinc-200 active:bg-zinc-300 dark:bg-zinc-800 dark:active:bg-zinc-700"
+                  className="h-12 flex-1 items-center justify-center rounded-xl bg-muted data-[active=true]:bg-muted/60"
                 >
-                  <Text className="text-base font-semibold text-zinc-700 dark:text-zinc-300">
+                  <Text size="md" bold className="text-muted-foreground">
                     C
                   </Text>
                 </Pressable>
               );
             }
 
+            const isUtility = key === 'back' || key === '.';
+
             return (
               <Pressable
                 key={key}
                 onPress={() => handleKey(key)}
                 onLongPress={key === 'back' ? () => onChange('0') : undefined}
-                className="h-12 flex-1 items-center justify-center rounded-xl bg-zinc-200/80 active:bg-zinc-300 dark:bg-zinc-800/90 dark:active:bg-zinc-700"
+                className={`h-12 flex-1 items-center justify-center rounded-xl border ${
+                  isUtility
+                    ? 'border-transparent bg-muted data-[active=true]:bg-muted/60'
+                    : 'border-border bg-card data-[active=true]:bg-muted'
+                }`}
               >
                 {key === 'back' ? (
-                  <IconBackspace size={22} color="#71717A" />
+                  <Icon
+                    as={IconBackspace}
+                    size="lg"
+                    className="text-muted-foreground"
+                  />
                 ) : (
-                  <Text className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">
+                  <Text size="xl" bold className="tabular-nums text-foreground">
                     {key}
                   </Text>
                 )}
               </Pressable>
             );
           })}
-        </View>
+        </HStack>
       ))}
-    </View>
+    </VStack>
   );
 }

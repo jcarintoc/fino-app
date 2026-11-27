@@ -1,6 +1,9 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
 
+import { Box } from '@/components/ui/box';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { getIconComponent } from '@/shared/constants/iconMap';
 
 import { useCategories } from '../hooks/useCategories';
@@ -16,40 +19,44 @@ export function CategoryGrid({ type, selectedId, onSelect }: CategoryGridProps) 
   const { categories } = useCategories({ type });
 
   return (
-    <View className="flex-row flex-wrap gap-2">
+    <Box className="flex-row flex-wrap gap-2">
       {categories.map((cat) => {
-        const Icon = getIconComponent(cat.icon);
+        const IconComp = getIconComponent(cat.icon);
         const isSelected = cat.id === selectedId;
 
         return (
           <Pressable
             key={cat.id}
             onPress={() => onSelect(cat.id)}
-            className={`w-[31.5%] items-center rounded-2xl border px-2 py-2.5 ${
+            className={`w-[31.5%] items-center rounded-2xl border px-2 py-2.5 data-[active=true]:opacity-80 ${
               isSelected
-                ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
-                : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+                ? 'border-primary bg-primary/10'
+                : 'border-border bg-card'
             }`}
           >
-            <View
-              className="mb-1 h-9 w-9 items-center justify-center rounded-full"
-              style={{ backgroundColor: `${cat.color}20` }}
-            >
-              <Icon size={18} color={cat.color} />
-            </View>
-            <Text
-              numberOfLines={1}
-              className={`text-center text-xs font-medium ${
-                isSelected
-                  ? 'text-emerald-700 dark:text-emerald-300'
-                  : 'text-zinc-700 dark:text-zinc-300'
-              }`}
-            >
-              {cat.name}
-            </Text>
+            <VStack space="xs" className="items-center">
+              <Box
+                className="h-9 w-9 items-center justify-center rounded-full"
+                style={{ backgroundColor: `${cat.color}20` }}
+              >
+                <IconComp size={18} color={cat.color} />
+              </Box>
+              <Text
+                size="xs"
+                isTruncated
+                numberOfLines={1}
+                className={`text-center ${
+                  isSelected
+                    ? 'font-semibold text-primary'
+                    : 'font-medium text-foreground'
+                }`}
+              >
+                {cat.name}
+              </Text>
+            </VStack>
           </Pressable>
         );
       })}
-    </View>
+    </Box>
   );
 }

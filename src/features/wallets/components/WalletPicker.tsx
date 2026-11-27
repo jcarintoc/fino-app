@@ -1,6 +1,10 @@
 import React, { useEffect } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { Box } from '@/components/ui/box';
+import { HStack } from '@/components/ui/hstack';
+import { Pressable } from '@/components/ui/pressable';
+import { ScrollView } from '@/components/ui/scroll-view';
+import { Text } from '@/components/ui/text';
 import { getIconComponent } from '@/shared/constants/iconMap';
 
 import { useWallets } from '../hooks/useWallets';
@@ -22,7 +26,11 @@ export function WalletPicker({
   const visible = wallets.filter((w) => !w.isArchived && w.id !== excludeId);
 
   useEffect(() => {
-    if (autoSelectFirst && visible.length > 0 && (!selectedId || !visible.some((w) => w.id === selectedId))) {
+    if (
+      autoSelectFirst &&
+      visible.length > 0 &&
+      (!selectedId || !visible.some((w) => w.id === selectedId))
+    ) {
       onSelect(visible[0].id);
     }
   }, [autoSelectFirst, visible, selectedId, onSelect]);
@@ -31,40 +39,45 @@ export function WalletPicker({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerClassName="gap-2"
+      contentContainerClassName="py-0.5"
     >
-      {visible.map((wallet) => {
-        const Icon = getIconComponent(wallet.icon);
-        const active = wallet.id === selectedId;
+      <HStack space="sm">
+        {visible.map((wallet) => {
+          const IconComp = getIconComponent(wallet.icon);
+          const active = wallet.id === selectedId;
 
-        return (
-          <Pressable
-            key={wallet.id}
-            onPress={() => onSelect(wallet.id)}
-            className={`flex-row items-center gap-2 rounded-xl border px-3 py-2 ${
-              active
-                ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
-                : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
-            }`}
-          >
-            <View
-              className="h-6 w-6 items-center justify-center rounded-full"
-              style={{ backgroundColor: `${wallet.color}20` }}
-            >
-              <Icon size={14} color={wallet.color} />
-            </View>
-            <Text
-              className={`text-sm font-medium ${
+          return (
+            <Pressable
+              key={wallet.id}
+              onPress={() => onSelect(wallet.id)}
+              className={`rounded-xl border px-3 py-2 data-[active=true]:opacity-80 ${
                 active
-                  ? 'text-emerald-700 dark:text-emerald-300'
-                  : 'text-zinc-800 dark:text-zinc-200'
+                  ? 'border-primary bg-primary/10'
+                  : 'border-border bg-card'
               }`}
             >
-              {wallet.name}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <HStack space="sm" className="items-center">
+                <Box
+                  className="h-6 w-6 items-center justify-center rounded-full"
+                  style={{ backgroundColor: `${wallet.color}20` }}
+                >
+                  <IconComp size={14} color={wallet.color} />
+                </Box>
+                <Text
+                  size="sm"
+                  className={
+                    active
+                      ? 'font-semibold text-primary'
+                      : 'font-medium text-foreground'
+                  }
+                >
+                  {wallet.name}
+                </Text>
+              </HStack>
+            </Pressable>
+          );
+        })}
+      </HStack>
     </ScrollView>
   );
 }

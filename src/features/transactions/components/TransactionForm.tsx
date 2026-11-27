@@ -1,11 +1,33 @@
-import { IconTrash, IconX } from '@tabler/icons-react-native';
+import { IconAlertCircle, IconNote, IconTrash, IconX } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+} from '@/components/ui/alert-dialog';
+import { Box } from '@/components/ui/box';
+import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  FormControl,
+  FormControlError,
+  FormControlErrorIcon,
+  FormControlErrorText,
+} from '@/components/ui/form-control';
+import { Heading } from '@/components/ui/heading';
+import { HStack } from '@/components/ui/hstack';
+import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
+import { Pressable } from '@/components/ui/pressable';
+import { ScrollView } from '@/components/ui/scroll-view';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { CategoryGrid } from '@/features/categories/components/CategoryGrid';
 import { WalletPicker } from '@/features/wallets/components/WalletPicker';
-import { Button } from '@/shared/components/Button';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { parseMoneyToMinor } from '@/shared/utils/money';
@@ -25,13 +47,15 @@ const TYPES: { key: TransactionType; label: string }[] = [
 ];
 
 function validateInput(input: TransactionInput): string | null {
-  if (input.amountMinor <= 0) return 'Amount must be greater than zero.';
-  if (!input.accountId) return 'Select a wallet.';
+  if (input.amountMinor <= 0) return 'Enter an amount greater than zero.';
+  if (!input.accountId) return 'Select a wallet to continue.';
   if (input.type === 'transfer') {
     if (!input.toAccountId) return 'Select a destination wallet.';
-    if (input.toAccountId === input.accountId) return 'Source and destination wallets must be different.';
+    if (input.toAccountId === input.accountId) {
+      return 'Source and destination wallets must be different.';
+    }
   } else if (!input.categoryId) {
-    return 'Select a category.';
+    return 'Select a category to continue.';
   }
   return null;
 }
@@ -50,6 +74,8 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
   const [transactedAt, setTransactedAt] = useState(() => new Date().toISOString());
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   useEffect(() => {
     if (!transactionId) return;
@@ -96,141 +122,216 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
     }
   }
 
-  function confirmDelete() {
+  async function handleDelete() {
     if (!transactionId) return;
-    Alert.alert('Delete transaction?', 'This will remove the entry and update wallet balances.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          await transactionRepo.remove(transactionId);
-          router.back();
-        },
-      },
-    ]);
+    setDeleting(true);
+    try {
+      await transactionRepo.remove(transactionId);
+      setShowDeleteDialog(false);
+      router.back();
+    } finally {
+      setDeleting(false);
+    }
   }
+
+  const amountColor =
+    type === 'income'
+      ? 'text-primary'
+      : type === 'transfer'
+        ? 'text-info'
+        : 'text-foreground';
 
   return (
     <ScreenContainer className="pb-4">
-      <View className="flex-row items-center justify-between pb-2">
-        <Text className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+      <HStack className="items-center justify-between pb-2">
+        <Heading size="lg" bold className="text-foreground">
           {isEditing ? 'Edit Transaction' : 'Quick Log'}
-        </Text>
-        <View className="flex-row items-center gap-1">
+        </Heading>
+        <HStack space="xs" className="items-center">
           {isEditing ? (
-            <Pressable onPress={confirmDelete} className="p-2">
-              <IconTrash size={20} color="#EF4444" />
-            </Pressable>
-          ) : null}
-          <Pressable onPress={() => router.back()} className="p-2">
-            <IconX size={22} color="#71717A" />
-          </Pressable>
-        </View>
-      </View>
-
-      <View className="mb-3 flex-row rounded-xl bg-zinc-200/70 p-1 dark:bg-zinc-800">
-        {TYPES.map((item) => {
-          const active = type === item.key;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => {
-                setType(item.key);
-                setCategoryId(null);
-                setError(null);
-              }}
-              className={`flex-1 items-center rounded-lg py-1.5 ${
-                active ? 'bg-white dark:bg-zinc-900' : ''
-              }`}
+            <Button
+              variant="ghost"
+              size="icon"
+              onPress={() => setShowDeleteDialog(true)}
+              accessibilityLabel="Delete transaction"
             >
-              <Text
-                className={`text-xs font-semibold ${
-                  active
-                    ? 'text-zinc-900 dark:text-zinc-100'
-                    : 'text-zinc-500 dark:text-zinc-400'
+              <ButtonIcon as={IconTrash} className="text-destructive" />
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="icon"
+            onPress={() => router.back()}
+            accessibilityLabel="Close"
+          >
+            <ButtonIcon as={IconX} className="text-muted-foreground" />
+          </Button>
+        </HStack>
+      </HStack>
+
+      <Box className="mb-3 rounded-xl bg-muted p-1">
+        <HStack space="xs">
+          {TYPES.map((item) => {
+            const active = type === item.key;
+            return (
+              <Pressable
+                key={item.key}
+                onPress={() => {
+                  setType(item.key);
+                  setCategoryId(null);
+                  setError(null);
+                }}
+                className={`flex-1 items-center rounded-lg py-2 ${
+                  active ? 'bg-card shadow-xs' : ''
                 }`}
               >
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+                <Text
+                  size="xs"
+                  bold={active}
+                  className={active ? 'text-foreground' : 'text-muted-foreground'}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </HStack>
+      </Box>
 
-      <View className="mb-3 items-center rounded-2xl border border-zinc-200 bg-white py-3 dark:border-zinc-800 dark:bg-zinc-900">
-        <Text className="text-3xl font-bold text-zinc-900 dark:text-zinc-100">
-          {settings.currencySymbol}
-          {amountText}
-        </Text>
-      </View>
+      <Card size="sm" className="mb-3 items-center rounded-2xl py-3.5">
+        <HStack space="xs" className="items-baseline">
+          <Text size="xl" bold className="text-muted-foreground">
+            {settings.currencySymbol}
+          </Text>
+          <Heading size="4xl" bold className={`tabular-nums tracking-tight ${amountColor}`}>
+            {amountText}
+          </Heading>
+        </HStack>
+      </Card>
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="gap-3 pb-3">
-          <View className="gap-1.5">
-            <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+        <VStack space="md" className="pb-3">
+          <VStack space="xs">
+            <Text size="xs" className="font-medium text-muted-foreground">
               {type === 'transfer' ? 'From Wallet' : 'Wallet'}
             </Text>
             <WalletPicker
               selectedId={effectiveAccountId}
-              onSelect={setAccountId}
+              onSelect={(id) => {
+                setAccountId(id);
+                setError(null);
+              }}
               autoSelectFirst
             />
-          </View>
+          </VStack>
 
           {type === 'transfer' ? (
-            <View className="gap-1.5">
-              <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <VStack space="xs">
+              <Text size="xs" className="font-medium text-muted-foreground">
                 To Wallet
               </Text>
               <WalletPicker
                 selectedId={toAccountId}
                 excludeId={effectiveAccountId}
-                onSelect={setToAccountId}
+                onSelect={(id) => {
+                  setToAccountId(id);
+                  setError(null);
+                }}
               />
-            </View>
+            </VStack>
           ) : (
-            <View className="gap-1.5">
-              <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <VStack space="xs">
+              <Text size="xs" className="font-medium text-muted-foreground">
                 Category
               </Text>
               <CategoryGrid
                 type={type}
                 selectedId={categoryId}
-                onSelect={setCategoryId}
+                onSelect={(id) => {
+                  setCategoryId(id);
+                  setError(null);
+                }}
               />
-            </View>
+            </VStack>
           )}
 
-          <TextInput
-            value={note}
-            onChangeText={setNote}
-            placeholder="Add a note (optional)"
-            placeholderTextColor="#71717A"
-            className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-          />
-        </View>
+          <FormControl isInvalid={Boolean(error)}>
+            <Input className="h-11 rounded-xl bg-card">
+              <InputSlot>
+                <InputIcon as={IconNote} className="text-muted-foreground" />
+              </InputSlot>
+              <InputField
+                value={note}
+                onChangeText={setNote}
+                placeholder="Add a note (optional)"
+                returnKeyType="done"
+              />
+            </Input>
+            {error ? (
+              <FormControlError>
+                <FormControlErrorIcon as={IconAlertCircle} />
+                <FormControlErrorText>{error}</FormControlErrorText>
+              </FormControlError>
+            ) : null}
+          </FormControl>
+        </VStack>
       </ScrollView>
 
-      {error ? (
-        <Text className="mb-2 text-center text-xs font-medium text-rose-600 dark:text-rose-400">
-          {error}
-        </Text>
-      ) : null}
-
-      <View className="gap-2.5 pt-1">
+      <VStack space="sm" className="pt-1">
         <Numpad
           value={amountText}
-          onChange={setAmountText}
+          onChange={(next) => {
+            setAmountText(next);
+            if (error) setError(null);
+          }}
           allowDecimal={settings.currencyDecimals > 0}
           maxDecimals={settings.currencyDecimals}
         />
         <Button
-          label={saving ? 'Saving...' : 'Save'}
+          size="lg"
           onPress={handleSave}
-          disabled={saving}
-        />
-      </View>
+          isDisabled={saving}
+          className="h-12 w-full rounded-xl"
+        >
+          {saving ? <ButtonSpinner /> : null}
+          <ButtonText>{saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Save'}</ButtonText>
+        </Button>
+      </VStack>
+
+      <AlertDialog isOpen={showDeleteDialog} onClose={() => setShowDeleteDialog(false)}>
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Heading size="lg" className="text-foreground">
+              Delete transaction?
+            </Heading>
+          </AlertDialogHeader>
+          <AlertDialogBody className="mt-2 mb-4">
+            <Text size="sm" className="text-muted-foreground">
+              This removes the entry and updates your wallet balances.
+            </Text>
+          </AlertDialogBody>
+          <AlertDialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onPress={() => setShowDeleteDialog(false)}
+              isDisabled={deleting}
+            >
+              <ButtonText>Cancel</ButtonText>
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onPress={handleDelete}
+              isDisabled={deleting}
+            >
+              {deleting ? <ButtonSpinner /> : null}
+              <ButtonText>{deleting ? 'Deleting...' : 'Delete'}</ButtonText>
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </ScreenContainer>
   );
 }
