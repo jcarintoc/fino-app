@@ -22,3 +22,8 @@ Persistent agent and project memory linked from `[[BRAIN]]`.
 - **asked:** Implement Milestones 1 and 2 of the Phase 1 MVP plan
 - **decided:** Configured NativeWind v5 (`lightningcss@1.30.1` override, `metro.config.js`, `postcss.config.mjs`, `src/global.css`), built zero-bloat `src/shared/` primitives (`dbEvents`, `money`, `date`, `id`, `iconMap`), `src/db/` SQLite schema/migrations/seed, and thin Expo Router 4-tab + modal shells in `src/app/`
 - **shipped:** Verified foundation with `npx tsc --noEmit` passing with zero errors; updated [phase-1-mvp-plan.md](docs/ignored-files/specs/phase-1-mvp-plan.md)
+
+### 2026-11-27 — Phase 1 Milestone 3 (Settings, Wallets & Categories)
+- **asked:** Implement Milestone 3 of the Phase 1 MVP plan
+- **decided:** Built `settings` (currency symbol, decimals, balance masking), `categories` (`CategoryGrid`, `CategoryManager` for custom creation & archiving), and `wallets` (`walletRepo` with SQL derived balances, `WalletsScreen`, `WalletFormScreen`, `WalletPicker`), plus shared `useCurrencySettings` hook to preserve vertical slice isolation
+- **shipped:** Wired `wallets`, `settings`, and `account/[id]` routes; `npx tsc --noEmit` passed with 0 errors

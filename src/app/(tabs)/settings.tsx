@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/shared/components/PlaceholderScreen';
+import { SettingsScreen } from '@/features/settings/SettingsScreen';
 
 export default function SettingsTabRoute() {
-  return <PlaceholderScreen title="Settings" subtitle="Currency, categories, and backup controls will appear here." />;
+  return <SettingsScreen />;
 }

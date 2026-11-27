@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/shared/components/PlaceholderScreen';
+import { WalletsScreen } from '@/features/wallets/screens/WalletsScreen';
 
 export default function WalletsTabRoute() {
-  return <PlaceholderScreen title="Wallets" subtitle="Your accounts and derived balances will appear here." />;
+  return <WalletsScreen />;
 }
