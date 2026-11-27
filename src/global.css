@@ -23,8 +23,8 @@
     --info: 37 99 235;
     --warning: 217 119 6;
     --foreground: 24 24 27;
-    --border: 228 228 231;
-    --input: 228 228 231;
+    --border: 244 244 245;
+    --input: 244 244 245;
     --ring: 16 185 129;
     --accent: 236 253 245;
     --accent-foreground: 4 120 87;
@@ -46,8 +46,8 @@
       --info: 96 165 250;
       --warning: 251 191 36;
       --foreground: 244 244 245;
-      --border: 39 39 42;
-      --input: 39 39 42;
+      --border: 32 32 36;
+      --input: 32 32 36;
       --ring: 16 185 129;
       --accent: 6 78 59;
       --accent-foreground: 110 231 183;
@@ -75,4 +75,7 @@
   --color-ring: rgb(var(--ring));
   --color-accent: rgb(var(--accent));
   --color-accent-foreground: rgb(var(--accent-foreground));
+  --font-sans: "GoogleSans_400Regular";
+  --font-body: "GoogleSans_400Regular";
+  --font-heading: "GoogleSans_700Bold";
 }

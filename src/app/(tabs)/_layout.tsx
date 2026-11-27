@@ -59,7 +59,7 @@ export default function TabsLayout() {
           title: '',
           tabBarLabel: () => null,
           tabBarIcon: () => (
-            <Box className="-mt-3 h-12 w-12 items-center justify-center rounded-full bg-primary shadow-sm">
+            <Box className="-mt-3 h-12 w-12 items-center justify-center rounded-full bg-primary">
               <Icon as={IconPlus} size="xl" className="text-primary-foreground" />
             </Box>
           ),

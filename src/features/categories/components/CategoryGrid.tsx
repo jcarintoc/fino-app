@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Box } from '@/components/ui/box';
+import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -36,10 +37,15 @@ export function CategoryGrid({ type, selectedId, onSelect }: CategoryGridProps) 
           >
             <VStack space="xs" className="items-center">
               <Box
-                className="h-9 w-9 items-center justify-center rounded-full"
-                style={{ backgroundColor: `${cat.color}20` }}
+                className={`h-9 w-9 items-center justify-center rounded-full ${
+                  isSelected ? 'bg-primary/15' : 'bg-muted'
+                }`}
               >
-                <IconComp size={18} color={cat.color} />
+                <Icon
+                  as={IconComp}
+                  size="lg"
+                  className={isSelected ? 'text-primary' : 'text-muted-foreground'}
+                />
               </Box>
               <Text
                 size="xs"

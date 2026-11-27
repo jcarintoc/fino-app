@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { ScrollView } from '@/components/ui/scroll-view';
 import { Text } from '@/components/ui/text';
@@ -58,10 +59,15 @@ export function WalletPicker({
             >
               <HStack space="sm" className="items-center">
                 <Box
-                  className="h-6 w-6 items-center justify-center rounded-full"
-                  style={{ backgroundColor: `${wallet.color}20` }}
+                  className={`h-6 w-6 items-center justify-center rounded-full ${
+                    active ? 'bg-primary/15' : 'bg-muted'
+                  }`}
                 >
-                  <IconComp size={14} color={wallet.color} />
+                  <Icon
+                    as={IconComp}
+                    size="xs"
+                    className={active ? 'text-primary' : 'text-muted-foreground'}
+                  />
                 </Box>
                 <Text
                   size="sm"

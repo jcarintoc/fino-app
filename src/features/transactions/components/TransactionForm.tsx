@@ -182,7 +182,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
                   setError(null);
                 }}
                 className={`flex-1 items-center rounded-lg py-2 ${
-                  active ? 'bg-card shadow-xs' : ''
+                  active ? 'border border-border bg-card' : 'border border-transparent'
                 }`}
               >
                 <Text

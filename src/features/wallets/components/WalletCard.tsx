@@ -3,10 +3,11 @@ import React from 'react';
 import { Badge, BadgeText } from '@/components/ui/badge';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { DbIcon } from '@/shared/constants/iconMap';
+import { getIconComponent } from '@/shared/constants/iconMap';
 import { formatMoney } from '@/shared/utils/money';
 
 import type { WalletWithBalance } from '../types/wallet.types';
@@ -26,6 +27,8 @@ export function WalletCard({
   hideBalances = false,
   onPress,
 }: WalletCardProps) {
+  const WalletIcon = getIconComponent(wallet.icon);
+
   return (
     <Pressable
       onPress={onPress}
@@ -33,11 +36,8 @@ export function WalletCard({
     >
       <HStack space="md" className="items-center justify-between">
         <HStack space="md" className="flex-1 items-center pr-2">
-          <Box
-            className="h-11 w-11 items-center justify-center rounded-full"
-            style={{ backgroundColor: `${wallet.color}20` }}
-          >
-            <DbIcon name={wallet.icon} size={22} color={wallet.color} />
+          <Box className="h-11 w-11 items-center justify-center rounded-full bg-muted">
+            <Icon as={WalletIcon} size="lg" className="text-foreground" />
           </Box>
           <VStack space="xs" className="flex-1">
             <Text

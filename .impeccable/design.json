@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T20:16:00+04:00",
+  "title": "Design System: Fino App",
+  "extensions": {
+    "colorMeta": {
+      "emerald-vault": {
+        "role": "primary",
+        "displayName": "Emerald Vault",
+        "canonical": "#059669",
+        "tonalRamp": ["#022C22", "#064E3B", "#065F46", "#047857", "#059669", "#10B981", "#34D399", "#ECFDF5"]
+      },
+      "emerald-bright": {
+        "role": "primary",
+        "displayName": "Emerald Bright (Dark Mode)",
+        "canonical": "#10B981",
+        "tonalRamp": ["#022C22", "#064E3B", "#065F46", "#047857", "#059669", "#10B981", "#6EE7B7", "#ECFDF5"]
+      },
+      "paper-canvas": {
+        "role": "neutral",
+        "displayName": "Paper Canvas",
+        "canonical": "#FAFAFA",
+        "tonalRamp": ["#09090B", "#18181B", "#27272A", "#3F3F46", "#71717A", "#A1A1AA", "#E4E4E7", "#FAFAFA"]
+      },
+      "pure-surface": {
+        "role": "neutral",
+        "displayName": "Pure Surface",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#18181B", "#27272A", "#3F3F46", "#52525B", "#A1A1AA", "#D4D4D8", "#F4F4F5", "#FFFFFF"]
+      },
+      "graphite-ink": {
+        "role": "neutral",
+        "displayName": "Graphite Ink",
+        "canonical": "#18181B",
+        "tonalRamp": ["#09090B", "#18181B", "#27272A", "#3F3F46", "#52525B", "#71717A", "#A1A1AA", "#F4F4F5"]
+      },
+      "crimson-alert": {
+        "role": "destructive",
+        "displayName": "Crimson Alert",
+        "canonical": "#E11D48",
+        "tonalRamp": ["#4C0519", "#881337", "#9F1239", "#BE123C", "#E11D48", "#F43F5E", "#FB7185", "#FFF1F2"]
+      },
+      "cobalt-transfer": {
+        "role": "info",
+        "displayName": "Cobalt Transfer",
+        "canonical": "#2563EB",
+        "tonalRamp": ["#172554", "#1E3A8A", "#1E40AF", "#1D4ED8", "#2563EB", "#3B82F6", "#60A5FA", "#EFF6FF"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display / Hero Balance", "purpose": "Hero net balances and Quick-Log amount readout with tabular-nums." },
+      "headline": { "displayName": "Headline", "purpose": "Top-level tab headings (Wallets, Analytics, Settings)." },
+      "title": { "displayName": "Title", "purpose": "Modal headers and card section headings." },
+      "body": { "displayName": "Body", "purpose": "Transaction rows, wallet names, settings labels, and inputs." },
+      "label": { "displayName": "Label", "purpose": "Uppercase section headers, card eyebrows, and form labels." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "modal-dialog", "value": "200ms linear / zoom-in", "purpose": "AlertDialog backdrop fade and content scale entrance." }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "360px" },
+      { "name": "md", "value": "768px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Full-height emerald CTA used for primary form saves and key actions.",
+      "html": "<button class=\"ds-btn-primary\">Save Transaction</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 12px 16px; border: none; border-radius: 12px; background: #059669; color: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s ease, background 0.15s ease; } .ds-btn-primary:hover { background: #047857; } .ds-btn-primary:active { opacity: 0.9; } .ds-btn-primary:focus-visible { outline: 2px solid #10B981; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral muted button for secondary actions like Restore or Add.",
+      "html": "<button class=\"ds-btn-secondary\">Restore</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border: none; border-radius: 12px; background: #F4F4F5; color: #18181B; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s ease; } .ds-btn-secondary:hover { background: #E4E4E7; } .ds-btn-secondary:focus-visible { outline: 2px solid #10B981; outline-offset: 2px; }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Crimson confirmation button used inside AlertDialog for delete and restore actions.",
+      "html": "<button class=\"ds-btn-destructive\">Delete</button>",
+      "css": ".ds-btn-destructive { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 8px 12px; border: none; border-radius: 8px; background: #E11D48; color: #FFFFFF; font-size: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.15s ease; } .ds-btn-destructive:hover { opacity: 0.9; } .ds-btn-destructive:focus-visible { outline: 2px solid #E11D48; outline-offset: 2px; }"
+    },
+    {
+      "name": "Hero Balance Card",
+      "kind": "card",
+      "refersTo": "card-hero",
+      "description": "Emerald summary card displaying Total Net Balance and today/month totals.",
+      "html": "<div class=\"ds-card-hero\"><div class=\"ds-card-hero-label\">TOTAL BALANCE</div><div class=\"ds-card-hero-value\">$2,450.00</div></div>",
+      "css": ".ds-card-hero { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 16px; background: #059669; color: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.08); } .ds-card-hero-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; opacity: 0.82; } .ds-card-hero-value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Standard Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Flat, hairline-bordered container for settings groups, wallet rows, and forms.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Main Debit</div><div class=\"ds-card-sub\">Bank · $1,840.00</div></div>",
+      "css": ".ds-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E4E4E7; color: #18181B; } .ds-card-title { font-size: 15px; font-weight: 600; } .ds-card-sub { font-size: 12px; color: #71717A; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Rounded 44px input field with subtle border and emerald focus ring.",
+      "html": "<div class=\"ds-input-wrap\"><input class=\"ds-input\" placeholder=\"Add a note (optional)\" /></div>",
+      "css": ".ds-input-wrap { display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #E4E4E7; background: #FFFFFF; transition: border-color 0.15s ease; } .ds-input-wrap:focus-within { border-color: #10B981; } .ds-input { width: 100%; border: none; outline: none; background: transparent; color: #18181B; font-size: 14px; } .ds-input::placeholder { color: #71717A; }"
+    },
+    {
+      "name": "Selection Chip",
+      "kind": "chip",
+      "description": "Wallet and currency preset chip with emerald border and mint tint when active.",
+      "html": "<div style=\"display:flex;gap:8px\"><button class=\"ds-chip ds-chip-active\">Cash</button><button class=\"ds-chip\">Main Debit</button></div>",
+      "css": ".ds-chip { padding: 8px 14px; border-radius: 12px; border: 1px solid #E4E4E7; background: #FFFFFF; color: #18181B; font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; } .ds-chip:hover { background: #F4F4F5; } .ds-chip-active { border-color: #059669; background: rgba(5, 150, 105, 0.1); color: #059669; font-weight: 600; }"
+    },
+    {
+      "name": "Bottom Tab Bar",
+      "kind": "nav",
+      "description": "4-tab navigation bar with centered emerald Quick-Log action button.",
+      "html": "<nav class=\"ds-tabbar\"><span class=\"ds-tab ds-tab-active\">Home</span><span class=\"ds-tab\">Analytics</span><span class=\"ds-fab\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><path d=\"M12 5v14M5 12h14\"/></svg></span><span class=\"ds-tab\">Wallets</span><span class=\"ds-tab\">Settings</span></nav>",
+      "css": ".ds-tabbar { display: flex; align-items: center; justify-content: space-around; height: 64px; background: #FFFFFF; border-top: 1px solid #E4E4E7; padding: 0 8px; } .ds-tab { font-size: 11px; font-weight: 600; color: #71717A; } .ds-tab-active { color: #10B981; } .ds-fab { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-top: -12px; border-radius: 9999px; background: #059669; color: #FFFFFF; box-shadow: 0 2px 6px rgba(5,150,105,0.3); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Emerald Vault",
+    "overview": "Fino is a crisp, focused financial instrument built around emerald clarity and quiet confidence. Every surface is restrained and scannable so balances, categories, and daily spending totals register at a glance without visual noise.\n\nBuilt on Gluestack UI v5 and Tailwind v4 CSS-first semantic tokens, the interface pairs flat, hairline-bordered cards with high-contrast graphite ink on light paper (and deep zinc-black in dark mode). Color is reserved for meaning: emerald for net balances, income, and primary actions; cobalt for transfers; and crimson for destructive confirmations and validation errors.",
+    "keyCharacteristics": [
+      "Crisp Mint & Graphite palette with automatic light and dark mode parity via @media (prefers-color-scheme: dark)",
+      "Flat & Tactile surfaces defined by 1px hairline borders (border-border) and generous 12px–16px rounding",
+      "Tabular numerals (tabular-nums) on all monetary totals, balances, and numpad keys",
+      "One-handed thumb-zone ergonomics with a centered Quick-Log FAB and anchored numpad"
+    ],
+    "rules": [
+      { "name": "The Semantic-Only Rule", "body": "Every color in UI components must resolve through semantic tokens (bg-primary, bg-card, text-foreground, text-muted-foreground, text-info, text-destructive, border-border). Raw Tailwind palette scales (zinc-*, emerald-*, gray-*) are prohibited in screen and feature code.", "section": "colors" },
+      { "name": "The Meaning-First Accent Rule", "body": "Emerald is reserved for primary actions, active selections, income, and net-balance hero cards—never decorative backgrounds.", "section": "colors" },
+      { "name": "The Tabular Balance Rule", "body": "Every monetary amount, percentage, and numpad key must use tabular-nums so digits align vertically across rows and never jitter while typing.", "section": "typography" },
+      { "name": "The Hairline-Over-Shadow Rule", "body": "List rows, picker chips, and form cards rely on 1px border-border separation and bg-muted pressed feedback rather than elevated drop shadows.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use Gluestack UI v5 components from @/components/ui/* and their built-in props (space, size, bold, isTruncated, variant, isDisabled).",
+      "Do use semantic color tokens (bg-primary, bg-card, bg-background, text-foreground, text-muted-foreground, text-destructive, text-info, border-border) so light and dark modes stay synchronized.",
+      "Do wrap all InputIcon elements inside InputSlot and all button text/icons inside ButtonText/ButtonIcon.",
+      "Do apply tabular-nums to all monetary readouts and percentages."
+    ],
+    "donts": [
+      "Don't import raw View, Text, TextInput, Switch, Pressable, or Alert from react-native in screen or feature code (only SectionList for virtualized grouped lists and useColorScheme in root layouts).",
+      "Don't use raw Tailwind palette classes (bg-emerald-*, bg-zinc-*, text-rose-*, gray-*, neutral-*) or arbitrary pixel values (p-[13px]).",
+      "Don't nest Card inside Card or add class-qualified :root.dark/:root.light selectors to src/global.css (unsupported by react-native-css on native)."
+    ]
+  }
+}

@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { DbIcon } from '@/shared/constants/iconMap';
+import { getIconComponent } from '@/shared/constants/iconMap';
 import { formatTime } from '@/shared/utils/date';
 import { formatSignedMoney } from '@/shared/utils/money';
 
@@ -27,7 +27,6 @@ export function TransactionRow({
   onPress,
 }: TransactionRowProps) {
   const isTransfer = transaction.type === 'transfer';
-  const categoryColor = transaction.categoryColor ?? '#64748B';
 
   const title = isTransfer
     ? `${transaction.accountName} → ${transaction.toAccountName ?? 'Wallet'}`
@@ -46,6 +45,8 @@ export function TransactionRow({
         ? 'text-info'
         : 'text-foreground';
 
+  const CategoryIcon = getIconComponent(transaction.categoryIcon ?? 'tag');
+
   return (
     <Pressable
       onPress={onPress}
@@ -53,18 +54,13 @@ export function TransactionRow({
     >
       <HStack space="md" className="items-center justify-between">
         <HStack space="md" className="flex-1 items-center pr-2">
-          {isTransfer ? (
-            <Box className="h-10 w-10 items-center justify-center rounded-full bg-info/15">
-              <Icon as={IconArrowsLeftRight} size="lg" className="text-info" />
-            </Box>
-          ) : (
-            <Box
-              className="h-10 w-10 items-center justify-center rounded-full"
-              style={{ backgroundColor: `${categoryColor}20` }}
-            >
-              <DbIcon name={transaction.categoryIcon ?? 'tag'} size={20} color={categoryColor} />
-            </Box>
-          )}
+          <Box className="h-10 w-10 items-center justify-center rounded-full bg-muted">
+            <Icon
+              as={isTransfer ? IconArrowsLeftRight : CategoryIcon}
+              size="lg"
+              className="text-foreground"
+            />
+          </Box>
           <VStack className="flex-1">
             <Text size="sm" bold isTruncated numberOfLines={1} className="text-foreground">
               {title}

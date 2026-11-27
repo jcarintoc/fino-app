@@ -114,7 +114,7 @@ export function SettingsScreen() {
                       key={dec}
                       onPress={() => updateSetting('currency_decimals', String(dec))}
                       className={`rounded-lg px-3 py-1 ${
-                        active ? 'bg-card shadow-xs' : ''
+                        active ? 'border border-border bg-card' : 'border border-transparent'
                       }`}
                     >
                       <Text

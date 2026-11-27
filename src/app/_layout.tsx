@@ -1,5 +1,12 @@
 import '../global.css';
 
+import {
+  GoogleSans_400Regular,
+  GoogleSans_500Medium,
+  GoogleSans_600SemiBold,
+  GoogleSans_700Bold,
+  useFonts,
+} from '@expo-google-fonts/google-sans';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -14,6 +21,12 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts({
+    GoogleSans_400Regular,
+    GoogleSans_500Medium,
+    GoogleSans_600SemiBold,
+    GoogleSans_700Bold,
+  });
   const [dbReady, setDbReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
 
@@ -24,11 +37,15 @@ export default function RootLayout() {
         setDbReady(true);
       } catch (err) {
         setInitError(err instanceof Error ? err.message : 'Unable to start local storage.');
-      } finally {
-        SplashScreen.hideAsync().catch(() => {});
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if ((dbReady || initError) && (fontsLoaded || fontError)) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [dbReady, initError, fontsLoaded, fontError]);
 
   if (initError) {
     return (
@@ -42,7 +59,7 @@ export default function RootLayout() {
     );
   }
 
-  if (!dbReady) {
+  if (!dbReady || (!fontsLoaded && !fontError)) {
     return null;
   }
 

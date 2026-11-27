@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/form-control';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Switch } from '@/components/ui/switch';
@@ -196,7 +197,11 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
                     : 'border-border bg-card'
                 }`}
               >
-                <IconComp size={20} color={active ? color : '#71717A'} />
+                <Icon
+                  as={IconComp}
+                  size="lg"
+                  className={active ? 'text-primary' : 'text-muted-foreground'}
+                />
               </Pressable>
             );
           })}

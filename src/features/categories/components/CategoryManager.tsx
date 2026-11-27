@@ -6,6 +6,7 @@ import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -80,7 +81,7 @@ export function CategoryManager() {
                   key={type}
                   onPress={() => setActiveType(type)}
                   className={`flex-1 items-center rounded-lg py-1.5 ${
-                    active ? 'bg-card shadow-xs' : ''
+                    active ? 'border border-border bg-card' : 'border border-transparent'
                   }`}
                 >
                   <Text
@@ -123,7 +124,11 @@ export function CategoryManager() {
                           : 'border-border bg-card'
                       }`}
                     >
-                      <IconComp size={18} color={selected ? color : '#71717A'} />
+                      <Icon
+                        as={IconComp}
+                        size="md"
+                        className={selected ? 'text-primary' : 'text-muted-foreground'}
+                      />
                     </Pressable>
                   );
                 })}
@@ -164,11 +169,8 @@ export function CategoryManager() {
               >
                 <HStack className="items-center justify-between">
                   <HStack space="sm" className="flex-1 items-center pr-2">
-                    <Box
-                      className="h-8 w-8 items-center justify-center rounded-full"
-                      style={{ backgroundColor: `${cat.color}20` }}
-                    >
-                      <IconComp size={16} color={cat.color} />
+                    <Box className="h-8 w-8 items-center justify-center rounded-full bg-muted">
+                      <Icon as={IconComp} size="sm" className="text-foreground" />
                     </Box>
                     <Text
                       size="sm"
