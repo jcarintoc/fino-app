@@ -7,6 +7,8 @@ import { Text, View, useColorScheme } from 'react-native';
 
 import { initializeDatabase } from '@/db/migrations';
 
+import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -29,11 +31,13 @@ export default function RootLayout() {
 
   if (initError) {
     return (
-      <View className="flex-1 items-center justify-center bg-zinc-50 px-6 dark:bg-zinc-950">
-        <Text className="text-center text-base font-semibold text-rose-600 dark:text-rose-400">
-          {initError}
-        </Text>
-      </View>
+      <GluestackUIProvider mode={colorScheme === 'dark' ? 'dark' : 'light'}>
+        <View className="flex-1 items-center justify-center bg-zinc-50 px-6 dark:bg-zinc-950">
+          <Text className="text-center text-base font-semibold text-rose-600 dark:text-rose-400">
+            {initError}
+          </Text>
+        </View>
+      </GluestackUIProvider>
     );
   }
 
@@ -42,22 +46,24 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="transaction/new"
-          options={{ presentation: 'modal' }}
-        />
-        <Stack.Screen
-          name="transaction/[id]"
-          options={{ presentation: 'modal' }}
-        />
-        <Stack.Screen
-          name="account/[id]"
-          options={{ presentation: 'modal' }}
-        />
-      </Stack>
-    </ThemeProvider>
+    <GluestackUIProvider mode={colorScheme === 'dark' ? 'dark' : 'light'}>
+      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="transaction/new"
+            options={{ presentation: 'modal' }}
+          />
+          <Stack.Screen
+            name="transaction/[id]"
+            options={{ presentation: 'modal' }}
+          />
+          <Stack.Screen
+            name="account/[id]"
+            options={{ presentation: 'modal' }}
+          />
+        </Stack>
+      </ThemeProvider>
+    </GluestackUIProvider>
   );
 }
