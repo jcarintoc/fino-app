@@ -1,7 +1,5 @@
 import { IconEye, IconEyeOff } from "@tabler/icons-react-native";
 import React from "react";
-import { StyleSheet } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { Box } from "@/components/ui/box";
 import { HStack } from "@/components/ui/hstack";
@@ -35,32 +33,13 @@ export function DailySummaryHeader({
 
   return (
     <Box
-      className="mb-4 w-full overflow-hidden rounded-3xl"
+      className="mb-4 w-full overflow-hidden rounded-3xl bg-primary p-5"
       style={{ minHeight: 208 }}
     >
-      <Svg
-        style={StyleSheet.absoluteFill}
-        width="100%"
-        height="100%"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          <LinearGradient id="balanceBase" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#047857" />
-            <Stop offset="32%" stopColor="#10B981" />
-            <Stop offset="50%" stopColor="#27db94" />
-            <Stop offset="68%" stopColor="#10B981" />
-            <Stop offset="100%" stopColor="#047857" />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100" height="100" fill="url(#balanceBase)" />
-      </Svg>
-
-      <VStack className="flex-1 justify-between p-5" style={{ minHeight: 208 }}>
+      <VStack className="flex-1 justify-between">
         <HStack className="items-center justify-between">
-          <Box className="rounded-full bg-emerald-700 px-3 py-1">
-            <Text size="xs" bold className="tracking-wide text-white">
+          <Box className="rounded-full bg-primary-foreground/15 px-3 py-1">
+            <Text size="xs" bold className="tracking-wide text-primary-foreground">
               Total Balance
             </Text>
           </Box>
@@ -70,21 +49,21 @@ export function DailySummaryHeader({
               hideBalances ? "Show balances" : "Hide balances"
             }
             onPress={onToggleHide}
-            className="h-9 w-9 items-center justify-center rounded-full bg-emerald-600"
+            className="h-9 w-9 items-center justify-center rounded-full bg-primary-foreground/15 data-[active=true]:bg-primary-foreground/25"
           >
             <Icon
               as={hideBalances ? IconEyeOff : IconEye}
               size="md"
-              className="text-white"
+              className="text-primary-foreground"
             />
           </Pressable>
         </HStack>
 
-        <Box className="-translate-y-6">
+        <Box className="-translate-y-4">
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
-            className="text-4xl font-bold tracking-tight text-white"
+            className="text-4xl font-bold tabular-nums tracking-tight text-primary-foreground"
           >
             {hideBalances
               ? "••••••"
@@ -98,18 +77,18 @@ export function DailySummaryHeader({
 
         <HStack space="sm">
           <Box className="flex-1">
-            <Text size="xs" className="text-neutral-100">
+            <Text size="xs" className="text-primary-foreground/70">
               Spent Today
             </Text>
-            <Text size="md" bold className="mt-0.5 text-white">
+            <Text size="md" bold className="mt-0.5 tabular-nums text-primary-foreground">
               {mask(summary.todayExpenseMinor)}
             </Text>
           </Box>
           <Box className="flex-1">
-            <Text size="xs" className="text-neutral-100">
+            <Text size="xs" className="text-primary-foreground/70">
               This Month
             </Text>
-            <Text size="md" bold className="mt-0.5 text-white">
+            <Text size="md" bold className="mt-0.5 tabular-nums text-primary-foreground">
               {mask(summary.monthExpenseMinor)}
             </Text>
           </Box>

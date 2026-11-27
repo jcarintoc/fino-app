@@ -1,41 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 
-import { Box } from '@/components/ui/box';
-import { Button, ButtonText } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Divider } from '@/components/ui/divider';
-import { Heading } from '@/components/ui/heading';
-import { HStack } from '@/components/ui/hstack';
-import { Input, InputField } from '@/components/ui/input';
-import { Pressable } from '@/components/ui/pressable';
-import { Switch } from '@/components/ui/switch';
-import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
-import { BackupControls } from '@/features/backup/BackupControls';
-import { CategoryManager } from '@/features/categories/components/CategoryManager';
-import { ScreenContainer } from '@/shared/components/ScreenContainer';
-import { type ThemeMode, useSettings } from '@/shared/hooks/useSettings';
+import { Box } from "@/components/ui/box";
+import { Button, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Divider } from "@/components/ui/divider";
+import { Heading } from "@/components/ui/heading";
+import { HStack } from "@/components/ui/hstack";
+import { Input, InputField } from "@/components/ui/input";
+import { Pressable } from "@/components/ui/pressable";
+import { Switch } from "@/components/ui/switch";
+import { Text } from "@/components/ui/text";
+import { VStack } from "@/components/ui/vstack";
+import { BackupControls } from "@/features/backup/BackupControls";
+import { CategoryManager } from "@/features/categories/components/CategoryManager";
+import { ScreenContainer } from "@/shared/components/ScreenContainer";
+import { type ThemeMode, useSettings } from "@/shared/hooks/useSettings";
 
-const CURRENCY_PRESETS = ['$', 'AED', 'PHP', '€', '£', '¥'];
+const CURRENCY_PRESETS = ["$", `AED`, "₱", "€", "£", "¥"];
 const THEME_MODES: { key: ThemeMode; label: string }[] = [
-  { key: 'system', label: 'System' },
-  { key: 'light', label: 'Light' },
-  { key: 'dark', label: 'Dark' },
+  { key: "system", label: "System" },
+  { key: "light", label: "Light" },
+  { key: "dark", label: "Dark" },
 ];
 
 export function SettingsScreen() {
   const { settings, updateSetting } = useSettings();
-  const [customSymbol, setCustomSymbol] = useState('');
+  const [customSymbol, setCustomSymbol] = useState("");
 
   async function handleSelectSymbol(symbol: string) {
-    await updateSetting('currency_symbol', symbol);
+    await updateSetting("currency_symbol", symbol);
   }
 
   async function handleApplyCustom() {
     const trimmed = customSymbol.trim();
     if (!trimmed) return;
-    await updateSetting('currency_symbol', trimmed);
-    setCustomSymbol('');
+    await updateSetting("currency_symbol", trimmed);
+    setCustomSymbol("");
   }
 
   return (
@@ -63,14 +63,14 @@ export function SettingsScreen() {
                     onPress={() => handleSelectSymbol(sym)}
                     className={`rounded-xl border px-3.5 py-2 data-[active=true]:opacity-80 ${
                       active
-                        ? 'border-primary bg-primary/10'
-                        : 'border-border bg-background'
+                        ? "border-primary bg-primary/10"
+                        : "border-border bg-background"
                     }`}
                   >
                     <Text
                       size="sm"
                       bold
-                      className={active ? 'text-primary' : 'text-foreground'}
+                      className={active ? "text-primary" : "text-foreground"}
                     >
                       {sym}
                     </Text>
@@ -117,15 +117,21 @@ export function SettingsScreen() {
                   return (
                     <Pressable
                       key={dec}
-                      onPress={() => updateSetting('currency_decimals', String(dec))}
+                      onPress={() =>
+                        updateSetting("currency_decimals", String(dec))
+                      }
                       className={`rounded-lg px-3 py-1 ${
-                        active ? 'border border-border bg-card' : 'border border-transparent'
+                        active
+                          ? "border border-border bg-card"
+                          : "border border-transparent"
                       }`}
                     >
                       <Text
                         size="xs"
                         bold
-                        className={active ? 'text-foreground' : 'text-muted-foreground'}
+                        className={
+                          active ? "text-foreground" : "text-muted-foreground"
+                        }
                       >
                         {dec}
                       </Text>
@@ -149,8 +155,9 @@ export function SettingsScreen() {
             </VStack>
             <Switch
               value={settings.hideBalances}
-              onValueChange={(val) => updateSetting('hide_balances', val ? '1' : '0')}
-              trackColor={{ false: '#D4D4D8', true: '#10B981' }}
+              onValueChange={(val) =>
+                updateSetting("hide_balances", val ? "1" : "0")
+              }
             />
           </HStack>
 
@@ -172,15 +179,19 @@ export function SettingsScreen() {
                   return (
                     <Pressable
                       key={mode.key}
-                      onPress={() => updateSetting('theme_mode', mode.key)}
+                      onPress={() => updateSetting("theme_mode", mode.key)}
                       className={`rounded-lg px-2.5 py-1 ${
-                        active ? 'border border-border bg-card' : 'border border-transparent'
+                        active
+                          ? "border border-border bg-card"
+                          : "border border-transparent"
                       }`}
                     >
                       <Text
                         size="xs"
                         bold
-                        className={active ? 'text-foreground' : 'text-muted-foreground'}
+                        className={
+                          active ? "text-foreground" : "text-muted-foreground"
+                        }
                       >
                         {mode.label}
                       </Text>

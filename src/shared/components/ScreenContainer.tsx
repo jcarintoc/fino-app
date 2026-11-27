@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ViewProps } from 'react-native';
+import { StyleSheet, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
@@ -27,7 +27,7 @@ export function ScreenContainer({
 
   return (
     <Box
-      style={[{ paddingTop: insets.top }, style]}
+      style={StyleSheet.flatten([{ paddingTop: insets.top }, style])}
       className={`flex-1 bg-background ${className}`}
       {...props}
     >

@@ -44,7 +44,7 @@ const formControlErrorTextStyle = tva({
       true: 'italic',
     },
     highlight: {
-      true: 'bg-yellow-500',
+      true: 'bg-accent',
     },
   },
 });
@@ -75,7 +75,7 @@ const formControlHelperTextStyle = tva({
       true: 'italic',
     },
     highlight: {
-      true: 'bg-yellow-500',
+      true: 'bg-accent',
     },
   },
 });
@@ -85,7 +85,7 @@ const formControlLabelStyle = tva({
 });
 
 const formControlLabelTextStyle = tva({
-  base: 'font-medium text-foreground text-base font-body',
+  base: 'font-body font-google-medium text-foreground text-base',
   variants: {
     isTruncated: {
       true: 'web:truncate',
@@ -106,13 +106,13 @@ const formControlLabelTextStyle = tva({
       true: 'italic',
     },
     highlight: {
-      true: 'bg-yellow-500',
+      true: 'bg-accent',
     },
   },
 });
 
 const formControlLabelAstrickStyle = tva({
-  base: 'font-medium text-foreground text-base',
+  base: 'font-body font-google-medium text-foreground text-base',
   variants: {
     isTruncated: {
       true: 'web:truncate',
@@ -133,7 +133,7 @@ const formControlLabelAstrickStyle = tva({
       true: 'italic',
     },
     highlight: {
-      true: 'bg-yellow-500',
+      true: 'bg-accent',
     },
   },
 });

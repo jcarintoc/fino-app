@@ -1,13 +1,7 @@
 import '../global.css';
 
-import {
-  GoogleSans_400Regular,
-  GoogleSans_500Medium,
-  GoogleSans_600SemiBold,
-  GoogleSans_700Bold,
-  useFonts,
-} from '@expo-google-fonts/google-sans';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
@@ -22,12 +16,21 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
-  const [fontsLoaded, fontError] = useFonts({
-    GoogleSans_400Regular,
-    GoogleSans_500Medium,
-    GoogleSans_600SemiBold,
-    GoogleSans_700Bold,
-  });
+  const [fontsLoaded, fontError] = useFonts([
+    {
+      fontFamily: 'Google Sans',
+      fontDefinitions: [
+        { path: require('../../assets/fonts/GoogleSans-Regular.ttf'), weight: 400, style: 'normal' },
+        { path: require('../../assets/fonts/GoogleSans-Italic.ttf'), weight: 400, style: 'italic' },
+        { path: require('../../assets/fonts/GoogleSans-Medium.ttf'), weight: 500, style: 'normal' },
+        { path: require('../../assets/fonts/GoogleSans-MediumItalic.ttf'), weight: 500, style: 'italic' },
+        { path: require('../../assets/fonts/GoogleSans-SemiBold.ttf'), weight: 600, style: 'normal' },
+        { path: require('../../assets/fonts/GoogleSans-SemiBoldItalic.ttf'), weight: 600, style: 'italic' },
+        { path: require('../../assets/fonts/GoogleSans-Bold.ttf'), weight: 700, style: 'normal' },
+        { path: require('../../assets/fonts/GoogleSans-BoldItalic.ttf'), weight: 700, style: 'italic' },
+      ],
+    },
+  ]);
   const [dbReady, setDbReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
 
@@ -50,6 +53,9 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
+    if (fontError && __DEV__) {
+      console.warn('[fonts] Failed to load custom fonts:', fontError);
+    }
     if ((dbReady || initError) && (fontsLoaded || fontError)) {
       SplashScreen.hideAsync().catch(() => {});
     }

@@ -1,23 +1,25 @@
-import { IconPlus } from '@tabler/icons-react-native';
-import { router } from 'expo-router';
-import React, { useState } from 'react';
+import { IconPlus } from "@tabler/icons-react-native";
+import { router } from "expo-router";
+import React, { useState } from "react";
 
-import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Heading } from '@/components/ui/heading';
-import { HStack } from '@/components/ui/hstack';
-import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
-import { ScreenContainer } from '@/shared/components/ScreenContainer';
-import { useSettings } from '@/shared/hooks/useSettings';
-import { formatMoney } from '@/shared/utils/money';
+import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Heading } from "@/components/ui/heading";
+import { HStack } from "@/components/ui/hstack";
+import { Text } from "@/components/ui/text";
+import { VStack } from "@/components/ui/vstack";
+import { ScreenContainer } from "@/shared/components/ScreenContainer";
+import { useSettings } from "@/shared/hooks/useSettings";
+import { formatMoney } from "@/shared/utils/money";
 
-import { WalletCard } from '../components/WalletCard';
-import { useWallets } from '../hooks/useWallets';
+import { WalletCard } from "../components/WalletCard";
+import { useWallets } from "../hooks/useWallets";
 
 export function WalletsScreen() {
   const [showArchived, setShowArchived] = useState(false);
-  const { wallets, netTotalMinor } = useWallets({ includeArchived: showArchived });
+  const { wallets, netTotalMinor } = useWallets({
+    includeArchived: showArchived,
+  });
   const {
     settings: { currencySymbol, currencyDecimals, hideBalances },
   } = useSettings();
@@ -33,7 +35,7 @@ export function WalletsScreen() {
         </Heading>
         <Button
           size="sm"
-          onPress={() => router.push('/account/new')}
+          onPress={() => router.push("/account/new")}
           className="rounded-xl"
         >
           <ButtonIcon as={IconPlus} />
@@ -45,7 +47,7 @@ export function WalletsScreen() {
         <VStack space="xs">
           <Text
             size="xs"
-            className="font-medium uppercase tracking-wider text-primary-foreground/80"
+            className="font-google-bold uppercase tracking-wider text-muted"
           >
             Total Net Balance
           </Text>
@@ -55,7 +57,7 @@ export function WalletsScreen() {
             className="tabular-nums text-primary-foreground"
           >
             {hideBalances
-              ? '••••••'
+              ? "••••••"
               : formatMoney(netTotalMinor, currencySymbol, currencyDecimals)}
           </Heading>
         </VStack>
@@ -89,7 +91,7 @@ export function WalletsScreen() {
         className="self-center"
       >
         <ButtonText className="text-muted-foreground">
-          {showArchived ? 'Hide archived wallets' : 'Show archived wallets'}
+          {showArchived ? "Hide archived wallets" : "Show archived wallets"}
         </ButtonText>
       </Button>
 

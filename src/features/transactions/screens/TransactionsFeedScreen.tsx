@@ -7,6 +7,7 @@ import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
@@ -94,7 +95,7 @@ export function TransactionsFeedScreen() {
         ListEmptyComponent={
           <VStack space="md" className="mt-6 items-center rounded-3xl border border-border bg-card px-6 py-8">
             <Box className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
-              <IconReceipt size={24} color="#10B981" />
+              <Icon as={IconReceipt} size="xl" className="text-primary" />
             </Box>
             <VStack space="xs" className="items-center">
               <Heading size="md" className="text-foreground">

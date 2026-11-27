@@ -11,7 +11,7 @@ import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { COLOR_PALETTE, ICON_MAP, getIconComponent, type IconKey } from '@/shared/constants/iconMap';
+import { DEFAULT_ENTITY_COLOR, ICON_MAP, getIconComponent, type IconKey } from '@/shared/constants/iconMap';
 
 import { categoryRepo } from '../api/categoryRepo';
 import { useCategories } from '../hooks/useCategories';
@@ -37,7 +37,6 @@ export function CategoryManager() {
   const [showAdd, setShowAdd] = useState(false);
   const [name, setName] = useState('');
   const [icon, setIcon] = useState<IconKey>('tag');
-  const [color, setColor] = useState<string>(COLOR_PALETTE[0]);
 
   const { categories } = useCategories({ type: activeType, includeArchived: true });
 
@@ -48,7 +47,7 @@ export function CategoryManager() {
       name: trimmed,
       type: activeType,
       icon,
-      color,
+      color: DEFAULT_ENTITY_COLOR,
     });
     setName('');
     setShowAdd(false);
@@ -132,19 +131,6 @@ export function CategoryManager() {
                     </Pressable>
                   );
                 })}
-              </HStack>
-
-              <HStack space="xs" className="flex-wrap">
-                {COLOR_PALETTE.map((c) => (
-                  <Pressable
-                    key={c}
-                    onPress={() => setColor(c)}
-                    className={`h-7 w-7 rounded-full border-2 ${
-                      color === c ? 'border-foreground' : 'border-transparent'
-                    }`}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
               </HStack>
 
               <Button

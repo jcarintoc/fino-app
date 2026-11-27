@@ -18,7 +18,7 @@ import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
-import { COLOR_PALETTE, ICON_MAP, type IconKey } from '@/shared/constants/iconMap';
+import { DEFAULT_ENTITY_COLOR, ICON_MAP, type IconKey } from '@/shared/constants/iconMap';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { parseMoneyToMinor } from '@/shared/utils/money';
 
@@ -49,7 +49,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
   const [type, setType] = useState<AccountType>('cash');
   const [initialBalanceText, setInitialBalanceText] = useState('0');
   const [icon, setIcon] = useState<IconKey>('cash');
-  const [color, setColor] = useState<string>(COLOR_PALETTE[0]);
+  const [color, setColor] = useState<string>(DEFAULT_ENTITY_COLOR);
   const [includeInTotal, setIncludeInTotal] = useState(true);
   const [isArchived, setIsArchived] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -181,7 +181,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
 
       <VStack space="sm">
         <Text size="xs" className="font-medium text-muted-foreground">
-          Icon & Color
+          Icon
         </Text>
         <HStack space="xs" className="flex-wrap">
           {WALLET_ICONS.map((key) => {
@@ -206,18 +206,6 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
             );
           })}
         </HStack>
-        <HStack space="sm" className="mt-1 flex-wrap">
-          {COLOR_PALETTE.map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => setColor(c)}
-              className={`h-8 w-8 rounded-full border-2 ${
-                color === c ? 'border-foreground' : 'border-transparent'
-              }`}
-              style={{ backgroundColor: c }}
-            />
-          ))}
-        </HStack>
       </VStack>
 
       <Card size="sm" className="rounded-2xl p-4">
@@ -233,7 +221,6 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
           <Switch
             value={includeInTotal}
             onValueChange={setIncludeInTotal}
-            trackColor={{ false: '#D4D4D8', true: '#10B981' }}
           />
         </HStack>
       </Card>
@@ -252,7 +239,6 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
             <Switch
               value={isArchived}
               onValueChange={setIsArchived}
-              trackColor={{ false: '#D4D4D8', true: '#F59E0B' }}
             />
           </HStack>
         </Card>

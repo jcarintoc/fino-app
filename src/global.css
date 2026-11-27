@@ -3,79 +3,91 @@
 @import "tailwindcss/utilities.css";
 @import "nativewind/theme";
 
-/* ─── Theme: design tokens (light / dark) ─────────────────────────
+/* ─── Theme: monochrome design tokens (light / dark) ──────────────
    1. :root              — light defaults (all platforms)
    2. @media dark :root  — dark defaults; nativewind maps this to
                            Appearance.getColorScheme() on native. */
 @layer theme {
   :root {
-    --primary: 5 150 105;
-    --primary-foreground: 255 255 255;
+    --background: 250 250 250;
+    --foreground: 10 10 10;
     --card: 255 255 255;
-    --secondary: 245 245 245;
-    --secondary-foreground: 23 23 23;
-    --background: 245 245 245;
+    --card-foreground: 10 10 10;
     --popover: 255 255 255;
     --popover-foreground: 10 10 10;
-    --muted: 244 244 245;
-    --muted-foreground: 113 113 122;
+    --primary: 23 23 23;
+    --primary-foreground: 250 250 250;
+    --secondary: 245 245 245;
+    --secondary-foreground: 23 23 23;
+    --muted: 245 245 245;
+    --muted-foreground: 115 115 115;
+    --accent: 245 245 245;
+    --accent-foreground: 23 23 23;
     --destructive: 225 29 72;
+    --destructive-foreground: 250 250 250;
     --info: 37 99 235;
     --warning: 217 119 6;
-    --foreground: 24 24 27;
-    --border: 244 244 245;
-    --input: 244 244 245;
-    --ring: 16 185 129;
-    --accent: 236 253 245;
-    --accent-foreground: 4 120 87;
+    --border: 229 229 229;
+    --input: 229 229 229;
+    --ring: 23 23 23;
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --primary: 16 185 129;
-      --primary-foreground: 255 255 255;
-      --card: 24 24 27;
-      --secondary: 39 39 42;
-      --secondary-foreground: 244 244 245;
-      --background: 9 9 11;
-      --popover: 24 24 27;
-      --popover-foreground: 244 244 245;
-      --muted: 39 39 42;
-      --muted-foreground: 161 161 170;
+      --background: 10 10 10;
+      --foreground: 250 250 250;
+      --card: 23 23 23;
+      --card-foreground: 250 250 250;
+      --popover: 23 23 23;
+      --popover-foreground: 250 250 250;
+      --primary: 250 250 250;
+      --primary-foreground: 23 23 23;
+      --secondary: 38 38 38;
+      --secondary-foreground: 250 250 250;
+      --muted: 38 38 38;
+      --muted-foreground: 161 161 161;
+      --accent: 38 38 38;
+      --accent-foreground: 250 250 250;
       --destructive: 251 113 133;
+      --destructive-foreground: 250 250 250;
       --info: 96 165 250;
       --warning: 251 191 36;
-      --foreground: 244 244 245;
-      --border: 32 32 36;
-      --input: 32 32 36;
-      --ring: 16 185 129;
-      --accent: 6 78 59;
-      --accent-foreground: 110 231 183;
+      --border: 38 38 38;
+      --input: 38 38 38;
+      --ring: 212 212 212;
     }
   }
 }
 
 @theme inline {
-  --color-primary: rgb(var(--primary));
-  --color-primary-foreground: rgb(var(--primary-foreground));
-  --color-card: rgb(var(--card));
-  --color-secondary: rgb(var(--secondary));
-  --color-secondary-foreground: rgb(var(--secondary-foreground));
   --color-background: rgb(var(--background));
+  --color-foreground: rgb(var(--foreground));
+  --color-card: rgb(var(--card));
+  --color-card-foreground: rgb(var(--card-foreground));
   --color-popover: rgb(var(--popover));
   --color-popover-foreground: rgb(var(--popover-foreground));
+  --color-primary: rgb(var(--primary));
+  --color-primary-foreground: rgb(var(--primary-foreground));
+  --color-secondary: rgb(var(--secondary));
+  --color-secondary-foreground: rgb(var(--secondary-foreground));
   --color-muted: rgb(var(--muted));
   --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--accent-foreground));
   --color-destructive: rgb(var(--destructive));
+  --color-destructive-foreground: rgb(var(--destructive-foreground));
   --color-info: rgb(var(--info));
   --color-warning: rgb(var(--warning));
-  --color-foreground: rgb(var(--foreground));
   --color-border: rgb(var(--border));
   --color-input: rgb(var(--input));
   --color-ring: rgb(var(--ring));
-  --color-accent: rgb(var(--accent));
-  --color-accent-foreground: rgb(var(--accent-foreground));
-  --font-sans: "GoogleSans_400Regular";
-  --font-body: "GoogleSans_400Regular";
-  --font-heading: "GoogleSans_700Bold";
+}
+
+@theme inline {
+  --font-sans: "Google Sans";
+  --font-body: "Google Sans";
+  --font-heading: "Google Sans";
+  --font-google-medium: "Google Sans";
+  --font-google-semibold: "Google Sans";
+  --font-google-bold: "Google Sans";
 }

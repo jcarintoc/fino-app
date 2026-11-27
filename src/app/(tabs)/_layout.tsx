@@ -7,8 +7,11 @@ import {
 } from "@tabler/icons-react-native";
 import { Tabs, router } from "expo-router";
 import React from "react";
-import { Pressable, View, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Box } from "@/components/ui/box";
+import { Icon } from "@/components/ui/icon";
+import { Pressable } from "@/components/ui/pressable";
 
 type TabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
@@ -37,13 +40,9 @@ type TabKey = keyof typeof TAB_META;
 
 function FloatingTabBar({ state }: TabBarProps) {
   const insets = useSafeAreaInsets();
-  const isDark = useColorScheme() === "dark";
-
-  const activeColor = "#059669";
-  const inactiveColor = isDark ? "#ffffff" : "#000000";
 
   return (
-    <View
+    <Box
       pointerEvents="box-none"
       style={{
         position: "absolute",
@@ -52,8 +51,8 @@ function FloatingTabBar({ state }: TabBarProps) {
         bottom: Math.max(insets.bottom, 12) + 4,
       }}
     >
-      <View
-        className="h-14 flex-row items-center justify-between rounded-full bg-white border border-neutral-100 dark:border-neutral-900 dark:bg-neutral-800 shadow-lg  px-2"
+      <Box
+        className="h-14 flex-row items-center justify-between rounded-full border border-border bg-card px-2"
         style={{
           overflow: "visible",
         }}
@@ -66,12 +65,16 @@ function FloatingTabBar({ state }: TabBarProps) {
                 accessibilityRole="button"
                 accessibilityLabel="Quick log transaction"
                 onPress={() => router.push("/transaction/new")}
-                className="mx-1.5 h-14 w-14 items-center justify-center rounded-full bg-primary active:opacity-85"
+                className="mx-1.5 h-14 w-14 items-center justify-center rounded-full bg-primary data-[active=true]:opacity-85"
                 style={{
                   transform: [{ translateY: -16 }],
                 }}
               >
-                <IconPlus size={24} color="#FFFFFF" strokeWidth={2.4} />
+                <Icon
+                  as={IconPlus}
+                  size="xl"
+                  className="text-primary-foreground"
+                />
               </Pressable>
             );
           }
@@ -80,8 +83,7 @@ function FloatingTabBar({ state }: TabBarProps) {
           if (!meta) return null;
 
           const isFocused = state.index === index;
-          const { Icon, label, href } = meta;
-          const tint = isFocused ? activeColor : inactiveColor;
+          const { Icon: TabIcon, label, href } = meta;
 
           const onPress = () => {
             if (!isFocused) {
@@ -96,18 +98,20 @@ function FloatingTabBar({ state }: TabBarProps) {
               accessibilityLabel={label}
               accessibilityState={isFocused ? { selected: true } : {}}
               onPress={onPress}
-              className={`h-10 flex-1 items-center justify-center rounded-full ${isFocused ? "bg-neutral-100 dark:bg-neutral-900" : "bg-transparent"}`}
+              className={`h-10 flex-1 items-center justify-center rounded-full ${
+                isFocused ? "bg-muted" : "bg-transparent"
+              }`}
             >
               <Icon
-                size={22}
-                color={tint}
-                strokeWidth={isFocused ? 2.2 : 1.8}
+                as={TabIcon}
+                size="lg"
+                className={isFocused ? "text-foreground" : "text-muted-foreground"}
               />
             </Pressable>
           );
         })}
-      </View>
-    </View>
+      </Box>
+    </Box>
   );
 }
 

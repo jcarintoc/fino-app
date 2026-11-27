@@ -7,4 +7,17 @@ if (!config.resolver.assetExts.includes('wasm')) {
   config.resolver.assetExts.push('wasm');
 }
 
-module.exports = withNativewind(config, { inlineRem: 16 });
+const nativewindConfig = withNativewind(config, { inlineRem: 16 });
+const nwResolveRequest = nativewindConfig.resolver.resolveRequest;
+
+nativewindConfig.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (
+    moduleName === 'react-native' &&
+    context.originModulePath.includes('expo-asset')
+  ) {
+    return context.resolveRequest(context, moduleName, platform);
+  }
+  return nwResolveRequest(context, moduleName, platform);
+};
+
+module.exports = nativewindConfig;

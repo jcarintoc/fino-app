@@ -12,7 +12,7 @@ export function formatMoney(
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
-  return `${isNegative ? "-" : ""}${currencySymbol} ${formatted}`;
+  return `${isNegative ? "-" : ""}${currencySymbol === "AED" ? formatted + " " + currencySymbol : currencySymbol + formatted}`;
 }
 
 export function formatSignedMoney(
