@@ -37,3 +37,8 @@ Persistent agent and project memory linked from `[[BRAIN]]`.
 - **asked:** Implement Milestone 5 to complete the Phase 1 MVP
 - **decided:** Built `analytics` (`analyticsRepo`, `useMonthlyAnalytics`, `MonthSwitcher`, `CategoryProgressBar`, `AnalyticsScreen`) and `backup` (`backupService` using SDK 58 `File`/`Paths`, `expo-sharing`, `expo-document-picker`, Zod integrity validation, and atomic `withTransactionAsync` restore + `BackupControls`)
 - **shipped:** Wired `(tabs)/analytics` and `SettingsScreen`; `npx tsc --noEmit` passed with 0 errors; Phase 1 MVP complete
+
+### 2026-11-27 — Gluestack UI v5 Screen-by-Screen Migration
+- **asked:** Replace custom-built UI primitives across the app with Gluestack UI v5 components screen by screen
+- **decided:** Installed Gluestack UI v5 (`nativewind@5.0.0-rc.0`, `react-native-css@3.1.0-rc.0`) with `babel.config.js` `react-native-web` exclusion and `metro.config.js` `.wasm` asset support; updated `src/global.css` `--primary` to emerald semantic tokens; kept `@tabler/icons-react-native` via Gluestack `Icon`/`ButtonIcon`/`InputIcon`; replaced `Alert.alert` dialogs with Gluestack `AlertDialog`
+- **shipped:** Migrated root shell, Home feed, Quick-Log modal, Wallets & Wallet Form, Analytics, and Settings/Categories/Backup across Phases 0–6; removed `shared/components/Button.tsx`, `Card.tsx`, and unused Expo template files; verified `npx tsc --noEmit` and Android + Web exports
