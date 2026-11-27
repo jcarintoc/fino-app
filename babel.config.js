@@ -12,7 +12,6 @@ module.exports = function (api) {
 
           alias: {
             '@': './src',
-            'tailwind.config': './tailwind.config.js',
           },
         },
       ],
