@@ -1,6 +1,9 @@
 import React from 'react';
-import { ScrollView, View, type ViewProps } from 'react-native';
+import type { ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Box } from '@/components/ui/box';
+import { ScrollView } from '@/components/ui/scroll-view';
 
 interface ScreenContainerProps extends ViewProps {
   children: React.ReactNode;
@@ -10,7 +13,7 @@ interface ScreenContainerProps extends ViewProps {
 }
 
 /**
- * Standard safe-area screen wrapper with automatic light/dark background.
+ * Standard safe-area screen wrapper backed by Gluestack Box/ScrollView and semantic tokens.
  */
 export function ScreenContainer({
   children,
@@ -23,24 +26,24 @@ export function ScreenContainer({
   const insets = useSafeAreaInsets();
 
   return (
-    <View
-      style={[{ flex: 1, paddingTop: insets.top }, style]}
-      className={`bg-zinc-50 dark:bg-zinc-950 ${className}`}
+    <Box
+      style={[{ paddingTop: insets.top }, style]}
+      className={`flex-1 bg-background ${className}`}
       {...props}
     >
       {scrollable ? (
         <ScrollView
-          style={{ flex: 1 }}
+          className="flex-1"
           contentContainerClassName={`px-4 pb-24 pt-3 ${contentClassName}`}
           showsVerticalScrollIndicator={false}
         >
           {children}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1 }} className={`px-4 pt-3 ${contentClassName}`}>
+        <Box className={`flex-1 px-4 pt-3 ${contentClassName}`}>
           {children}
-        </View>
+        </Box>
       )}
-    </View>
+    </Box>
   );
 }

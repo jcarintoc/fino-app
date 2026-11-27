@@ -7,7 +7,10 @@ import {
 } from '@tabler/icons-react-native';
 import { Tabs, router } from 'expo-router';
 import React from 'react';
-import { View, useColorScheme } from 'react-native';
+import { useColorScheme } from 'react-native';
+
+import { Box } from '@/components/ui/box';
+import { Icon } from '@/components/ui/icon';
 
 export default function TabsLayout() {
   const isDark = useColorScheme() === 'dark';
@@ -56,9 +59,9 @@ export default function TabsLayout() {
           title: '',
           tabBarLabel: () => null,
           tabBarIcon: () => (
-            <View className="-mt-3 h-12 w-12 items-center justify-center rounded-full bg-emerald-600 shadow-sm dark:bg-emerald-500">
-              <IconPlus size={26} color="#FFFFFF" strokeWidth={2.5} />
-            </View>
+            <Box className="-mt-3 h-12 w-12 items-center justify-center rounded-full bg-primary shadow-sm">
+              <Icon as={IconPlus} size="xl" className="text-primary-foreground" />
+            </Box>
           ),
         }}
         listeners={{

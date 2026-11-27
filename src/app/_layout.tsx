@@ -3,11 +3,12 @@ import '../global.css';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { Text, View, useColorScheme } from 'react-native';
+import { useColorScheme } from 'react-native';
 
-import { initializeDatabase } from '@/db/migrations';
-
+import { Box } from '@/components/ui/box';
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
+import { Text } from '@/components/ui/text';
+import { initializeDatabase } from '@/db/migrations';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,11 +33,11 @@ export default function RootLayout() {
   if (initError) {
     return (
       <GluestackUIProvider mode={colorScheme === 'dark' ? 'dark' : 'light'}>
-        <View className="flex-1 items-center justify-center bg-zinc-50 px-6 dark:bg-zinc-950">
-          <Text className="text-center text-base font-semibold text-rose-600 dark:text-rose-400">
+        <Box className="flex-1 items-center justify-center bg-background px-6">
+          <Text size="md" bold className="text-center text-destructive">
             {initError}
           </Text>
-        </View>
+        </Box>
       </GluestackUIProvider>
     );
   }
