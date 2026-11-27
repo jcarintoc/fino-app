@@ -3,27 +3,31 @@
  */
 export function formatMoney(
   amountMinor: number,
-  currencySymbol = '$',
+  currencySymbol = "$",
   decimals = 2,
 ): string {
   const isNegative = amountMinor < 0;
   const major = Math.abs(amountMinor) / Math.pow(10, decimals);
-  const formatted = major.toLocaleString('en-US', {
+  const formatted = major.toLocaleString("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
-  return `${isNegative ? '-' : ''}${currencySymbol}${formatted}`;
+  return `${isNegative ? "-" : ""}${currencySymbol} ${formatted}`;
 }
 
 export function formatSignedMoney(
   amountMinor: number,
-  type: 'expense' | 'income' | 'transfer',
-  currencySymbol = '$',
+  type: "expense" | "income" | "transfer",
+  currencySymbol = "$",
   decimals = 2,
 ): string {
-  const formatted = formatMoney(Math.abs(amountMinor), currencySymbol, decimals);
-  if (type === 'income') return `+${formatted}`;
-  if (type === 'expense') return `-${formatted}`;
+  const formatted = formatMoney(
+    Math.abs(amountMinor),
+    currencySymbol,
+    decimals,
+  );
+  if (type === "income") return `+${formatted}`;
+  if (type === "expense") return `-${formatted}`;
   return formatted;
 }
 
@@ -34,7 +38,7 @@ export function parseMoneyToMinor(
   rawValue: string,
   decimals = 2,
 ): number | null {
-  const cleaned = rawValue.replace(/,/g, '').trim();
+  const cleaned = rawValue.replace(/,/g, "").trim();
   if (!cleaned || !/^-?\d+(\.\d*)?$/.test(cleaned)) return null;
   const parsed = Number.parseFloat(cleaned);
   if (!Number.isFinite(parsed)) return null;

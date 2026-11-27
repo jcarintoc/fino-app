@@ -59,3 +59,9 @@ Docs: https://docs.expo.dev/eas/index.md
 - Keep changes modular and strictly typed; verify types before completing tasks.
 - Follow stack-specific rules inside `.agents/rules/`.
 - Use the skills for expo and eas inside `.agents/skills/`
+
+## Designing UI
+
+- use gluestack-ui for all UI components
+- dont use gradient colors
+- dont use too many colors for icons

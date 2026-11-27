@@ -1,13 +1,13 @@
 import { IconArrowsLeftRight } from '@tabler/icons-react-native';
 import React from 'react';
+import { useColorScheme } from 'react-native';
 
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { getIconComponent } from '@/shared/constants/iconMap';
+import { DbIcon } from '@/shared/constants/iconMap';
 import { formatTime } from '@/shared/utils/date';
 import { formatSignedMoney } from '@/shared/utils/money';
 
@@ -26,7 +26,9 @@ export function TransactionRow({
   currencyDecimals,
   onPress,
 }: TransactionRowProps) {
+  const isDark = useColorScheme() === 'dark';
   const isTransfer = transaction.type === 'transfer';
+  const iconColor = isDark ? '#F4F4F5' : '#18181B';
 
   const title = isTransfer
     ? `${transaction.accountName} → ${transaction.toAccountName ?? 'Wallet'}`
@@ -45,8 +47,6 @@ export function TransactionRow({
         ? 'text-info'
         : 'text-foreground';
 
-  const CategoryIcon = getIconComponent(transaction.categoryIcon ?? 'tag');
-
   return (
     <Pressable
       onPress={onPress}
@@ -54,12 +54,12 @@ export function TransactionRow({
     >
       <HStack space="md" className="items-center justify-between">
         <HStack space="md" className="flex-1 items-center pr-2">
-          <Box className="h-10 w-10 items-center justify-center rounded-full bg-muted">
-            <Icon
-              as={isTransfer ? IconArrowsLeftRight : CategoryIcon}
-              size="lg"
-              className="text-foreground"
-            />
+          <Box className="h-11 w-11 items-center justify-center rounded-2xl bg-muted">
+            {isTransfer ? (
+              <IconArrowsLeftRight size={20} color={iconColor} />
+            ) : (
+              <DbIcon name={transaction.categoryIcon ?? 'tag'} size={20} color={iconColor} />
+            )}
           </Box>
           <VStack className="flex-1">
             <Text size="sm" bold isTruncated numberOfLines={1} className="text-foreground">
