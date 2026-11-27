@@ -1,9 +1,21 @@
 import { IconX } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 
-import { Button } from '@/shared/components/Button';
+import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  FormControl,
+  FormControlLabel,
+  FormControlLabelText,
+} from '@/components/ui/form-control';
+import { Heading } from '@/components/ui/heading';
+import { HStack } from '@/components/ui/hstack';
+import { Input, InputField } from '@/components/ui/input';
+import { Pressable } from '@/components/ui/pressable';
+import { Switch } from '@/components/ui/switch';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { COLOR_PALETTE, ICON_MAP, type IconKey } from '@/shared/constants/iconMap';
 import { useSettings } from '@/shared/hooks/useSettings';
@@ -28,7 +40,9 @@ const WALLET_ICONS: IconKey[] = ['cash', 'bank', 'card', 'wallet', 'piggy', 'hom
 
 export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
   const isEditing = Boolean(accountId && accountId !== 'new');
-  const { settings: { currencyDecimals } } = useSettings();
+  const {
+    settings: { currencyDecimals },
+  } = useSettings();
 
   const [name, setName] = useState('');
   const [type, setType] = useState<AccountType>('cash');
@@ -89,150 +103,167 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
 
   return (
     <ScreenContainer scrollable contentClassName="gap-4">
-      <View className="flex-row items-center justify-between">
-        <Text className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
+      <HStack className="items-center justify-between">
+        <Heading size="xl" bold className="text-foreground">
           {isEditing ? 'Edit Wallet' : 'New Wallet'}
-        </Text>
-        <Pressable onPress={() => router.back()} className="p-2">
-          <IconX size={22} color="#71717A" />
-        </Pressable>
-      </View>
+        </Heading>
+        <Button
+          variant="ghost"
+          size="icon"
+          onPress={() => router.back()}
+          accessibilityLabel="Close"
+        >
+          <ButtonIcon as={IconX} className="text-muted-foreground" />
+        </Button>
+      </HStack>
 
-      <View className="gap-1.5">
-        <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          Wallet Name
-        </Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="e.g. Main Debit"
-          placeholderTextColor="#71717A"
-          className="rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-base text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-        />
-      </View>
+      <FormControl>
+        <FormControlLabel>
+          <FormControlLabelText className="text-xs font-medium text-muted-foreground">
+            Wallet Name
+          </FormControlLabelText>
+        </FormControlLabel>
+        <Input className="h-11 rounded-xl bg-card">
+          <InputField
+            value={name}
+            onChangeText={setName}
+            placeholder="e.g. Main Debit"
+          />
+        </Input>
+      </FormControl>
 
-      <View className="gap-1.5">
-        <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+      <VStack space="xs">
+        <Text size="xs" className="font-medium text-muted-foreground">
           Type
         </Text>
-        <View className="flex-row flex-wrap gap-2">
+        <HStack space="xs" className="flex-wrap">
           {ACCOUNT_TYPES.map((item) => {
             const active = type === item.key;
             return (
               <Pressable
                 key={item.key}
                 onPress={() => setType(item.key)}
-                className={`rounded-xl border px-3.5 py-2 ${
+                className={`rounded-xl border px-3.5 py-2 data-[active=true]:opacity-80 ${
                   active
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
-                    : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border bg-card'
                 }`}
               >
                 <Text
-                  className={`text-xs font-semibold ${
-                    active
-                      ? 'text-emerald-700 dark:text-emerald-300'
-                      : 'text-zinc-700 dark:text-zinc-300'
-                  }`}
+                  size="xs"
+                  bold
+                  className={active ? 'text-primary' : 'text-foreground'}
                 >
                   {item.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
-      </View>
+        </HStack>
+      </VStack>
 
-      <View className="gap-1.5">
-        <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          Starting Balance
-        </Text>
-        <TextInput
-          value={initialBalanceText}
-          onChangeText={setInitialBalanceText}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-          placeholderTextColor="#71717A"
-          className="rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-base text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-        />
-      </View>
+      <FormControl>
+        <FormControlLabel>
+          <FormControlLabelText className="text-xs font-medium text-muted-foreground">
+            Starting Balance
+          </FormControlLabelText>
+        </FormControlLabel>
+        <Input className="h-11 rounded-xl bg-card">
+          <InputField
+            value={initialBalanceText}
+            onChangeText={setInitialBalanceText}
+            keyboardType="decimal-pad"
+            placeholder="0.00"
+          />
+        </Input>
+      </FormControl>
 
-      <View className="gap-1.5">
-        <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+      <VStack space="sm">
+        <Text size="xs" className="font-medium text-muted-foreground">
           Icon & Color
         </Text>
-        <View className="flex-row flex-wrap gap-2">
+        <HStack space="xs" className="flex-wrap">
           {WALLET_ICONS.map((key) => {
-            const Icon = ICON_MAP[key];
+            const IconComp = ICON_MAP[key];
             const active = icon === key;
             return (
               <Pressable
                 key={key}
                 onPress={() => setIcon(key)}
-                className={`h-11 w-11 items-center justify-center rounded-xl border ${
+                className={`h-11 w-11 items-center justify-center rounded-xl border data-[active=true]:opacity-80 ${
                   active
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
-                    : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border bg-card'
                 }`}
               >
-                <Icon size={20} color={active ? color : '#71717A'} />
+                <IconComp size={20} color={active ? color : '#71717A'} />
               </Pressable>
             );
           })}
-        </View>
-        <View className="mt-2 flex-row flex-wrap gap-2.5">
+        </HStack>
+        <HStack space="sm" className="mt-1 flex-wrap">
           {COLOR_PALETTE.map((c) => (
             <Pressable
               key={c}
               onPress={() => setColor(c)}
               className={`h-8 w-8 rounded-full border-2 ${
-                color === c ? 'border-zinc-900 dark:border-white' : 'border-transparent'
+                color === c ? 'border-foreground' : 'border-transparent'
               }`}
               style={{ backgroundColor: c }}
             />
           ))}
-        </View>
-      </View>
+        </HStack>
+      </VStack>
 
-      <View className="flex-row items-center justify-between rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-        <View className="flex-1 pr-3">
-          <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Include in Total Balance
-          </Text>
-          <Text className="text-xs text-zinc-500 dark:text-zinc-400">
-            Turn off for savings or emergency funds
-          </Text>
-        </View>
-        <Switch
-          value={includeInTotal}
-          onValueChange={setIncludeInTotal}
-          trackColor={{ false: '#D4D4D8', true: '#10B981' }}
-        />
-      </View>
+      <Card size="sm" className="rounded-2xl p-4">
+        <HStack space="md" className="items-center justify-between">
+          <VStack className="flex-1 pr-3">
+            <Text size="sm" bold className="text-foreground">
+              Include in Total Balance
+            </Text>
+            <Text size="xs" className="text-muted-foreground">
+              Turn off for savings or emergency funds
+            </Text>
+          </VStack>
+          <Switch
+            value={includeInTotal}
+            onValueChange={setIncludeInTotal}
+            trackColor={{ false: '#D4D4D8', true: '#10B981' }}
+          />
+        </HStack>
+      </Card>
 
       {isEditing ? (
-        <View className="flex-row items-center justify-between rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-          <View className="flex-1 pr-3">
-            <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Archive Wallet
-            </Text>
-            <Text className="text-xs text-zinc-500 dark:text-zinc-400">
-              Hides this wallet from quick-log dropdowns
-            </Text>
-          </View>
-          <Switch
-            value={isArchived}
-            onValueChange={setIsArchived}
-            trackColor={{ false: '#D4D4D8', true: '#F59E0B' }}
-          />
-        </View>
+        <Card size="sm" className="rounded-2xl p-4">
+          <HStack space="md" className="items-center justify-between">
+            <VStack className="flex-1 pr-3">
+              <Text size="sm" bold className="text-foreground">
+                Archive Wallet
+              </Text>
+              <Text size="xs" className="text-muted-foreground">
+                Hides this wallet from quick-log dropdowns
+              </Text>
+            </VStack>
+            <Switch
+              value={isArchived}
+              onValueChange={setIsArchived}
+              trackColor={{ false: '#D4D4D8', true: '#F59E0B' }}
+            />
+          </HStack>
+        </Card>
       ) : null}
 
       <Button
-        label={saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Wallet'}
+        size="lg"
         onPress={handleSave}
-        disabled={saving || !name.trim()}
-      />
+        isDisabled={saving || !name.trim()}
+        className="h-12 w-full rounded-xl"
+      >
+        {saving ? <ButtonSpinner /> : null}
+        <ButtonText>
+          {saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Wallet'}
+        </ButtonText>
+      </Button>
     </ScreenContainer>
   );
 }

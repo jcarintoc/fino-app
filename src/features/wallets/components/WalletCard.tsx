@@ -1,6 +1,11 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
 
+import { Badge, BadgeText } from '@/components/ui/badge';
+import { Box } from '@/components/ui/box';
+import { HStack } from '@/components/ui/hstack';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { DbIcon } from '@/shared/constants/iconMap';
 import { formatMoney } from '@/shared/utils/money';
 
@@ -24,38 +29,57 @@ export function WalletCard({
   return (
     <Pressable
       onPress={onPress}
-      className="flex-row items-center justify-between rounded-2xl border border-zinc-200 bg-white p-4 active:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:active:bg-zinc-800"
+      className="rounded-2xl border border-border bg-card p-4 data-[active=true]:bg-muted"
     >
-      <View className="flex-row items-center gap-3">
-        <View
-          className="h-11 w-11 items-center justify-center rounded-full"
-          style={{ backgroundColor: `${wallet.color}20` }}
-        >
-          <DbIcon name={wallet.icon} size={22} color={wallet.color} />
-        </View>
-        <View>
-          <Text
-            className={`text-base font-semibold ${
-              wallet.isArchived
-                ? 'text-zinc-400 line-through dark:text-zinc-500'
-                : 'text-zinc-900 dark:text-zinc-100'
-            }`}
+      <HStack space="md" className="items-center justify-between">
+        <HStack space="md" className="flex-1 items-center pr-2">
+          <Box
+            className="h-11 w-11 items-center justify-center rounded-full"
+            style={{ backgroundColor: `${wallet.color}20` }}
           >
-            {wallet.name}
-          </Text>
-          <Text className="text-xs capitalize text-zinc-500 dark:text-zinc-400">
-            {wallet.type}
-            {!wallet.includeInTotal ? ' · Excluded from total' : ''}
-            {wallet.isArchived ? ' · Archived' : ''}
-          </Text>
-        </View>
-      </View>
+            <DbIcon name={wallet.icon} size={22} color={wallet.color} />
+          </Box>
+          <VStack space="xs" className="flex-1">
+            <Text
+              size="md"
+              bold
+              strikeThrough={wallet.isArchived}
+              isTruncated
+              numberOfLines={1}
+              className={
+                wallet.isArchived ? 'text-muted-foreground' : 'text-foreground'
+              }
+            >
+              {wallet.name}
+            </Text>
+            <HStack space="xs" className="flex-wrap items-center">
+              <Text size="xs" className="capitalize text-muted-foreground">
+                {wallet.type}
+              </Text>
+              {!wallet.includeInTotal ? (
+                <Badge variant="secondary">
+                  <BadgeText>Excluded</BadgeText>
+                </Badge>
+              ) : null}
+              {wallet.isArchived ? (
+                <Badge variant="outline">
+                  <BadgeText>Archived</BadgeText>
+                </Badge>
+              ) : null}
+            </HStack>
+          </VStack>
+        </HStack>
 
-      <Text className="text-base font-bold text-zinc-900 dark:text-zinc-100">
-        {hideBalances
-          ? '••••'
-          : formatMoney(wallet.currentBalanceMinor, currencySymbol, currencyDecimals)}
-      </Text>
+        <Text size="md" bold className="tabular-nums text-foreground">
+          {hideBalances
+            ? '••••'
+            : formatMoney(
+                wallet.currentBalanceMinor,
+                currencySymbol,
+                currencyDecimals,
+              )}
+        </Text>
+      </HStack>
     </Pressable>
   );
 }
