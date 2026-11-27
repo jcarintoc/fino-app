@@ -4,12 +4,14 @@ Project status board linked from `[[BRAIN]]`.
 
 ## Backlog
 
-- [[Initial feature]]
+- [[Phase 1 Milestone 4 — Quick-Log & Home Feed]]
+- [[Phase 1 Milestone 5 — Monthly Analytics & JSON Backup]]
 
 ## In Progress
 
-- [[Project setup]]
+- [[Phase 1 Milestone 3 — Settings, Wallets & Categories]]
 
 ## Done
 
 - [[AI Dev Kit setup]]
+- [[Phase 1 Milestone 1 & 2 — Foundation, SQLite & Navigation Shell]]

@@ -1,0 +1,77 @@
+import { getDb } from './client';
+import { seedDatabase } from './seed';
+
+const SCHEMA_V1_SQL = `
+CREATE TABLE IF NOT EXISTS accounts (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL CHECK(type IN ('cash', 'bank', 'card', 'ewallet', 'savings')),
+  initial_balance_minor INTEGER NOT NULL DEFAULT 0,
+  icon TEXT NOT NULL,
+  color TEXT NOT NULL,
+  include_in_total INTEGER NOT NULL DEFAULT 1,
+  is_archived INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL CHECK(type IN ('expense', 'income')),
+  icon TEXT NOT NULL,
+  color TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_archived INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL CHECK(type IN ('expense', 'income', 'transfer')),
+  amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  to_account_id TEXT NULL REFERENCES accounts(id),
+  category_id TEXT NULL REFERENCES categories(id),
+  note TEXT NULL,
+  transacted_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_txn_transacted_at ON transactions(transacted_at DESC);
+CREATE INDEX IF NOT EXISTS idx_txn_account_id ON transactions(account_id);
+CREATE INDEX IF NOT EXISTS idx_txn_to_account_id ON transactions(to_account_id);
+CREATE INDEX IF NOT EXISTS idx_txn_category_id ON transactions(category_id);
+`;
+
+let initPromise: Promise<void> | null = null;
+
+/**
+ * Runs pending schema migrations using PRAGMA user_version and seeds starter data on first launch.
+ */
+export async function initializeDatabase(): Promise<void> {
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    const db = await getDb();
+    const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
+    const currentVersion = row?.user_version ?? 0;
+
+    if (currentVersion < 1) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(SCHEMA_V1_SQL);
+        await db.execAsync('PRAGMA user_version = 1;');
+      });
+    }
+
+    await seedDatabase(db);
+  })();
+
+  return initPromise;
+}
