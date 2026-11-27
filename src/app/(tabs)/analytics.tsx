@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/shared/components/PlaceholderScreen';
+import { AnalyticsScreen } from '@/features/analytics/screens/AnalyticsScreen';
 
 export default function AnalyticsTabRoute() {
-  return <PlaceholderScreen title="Analytics" subtitle="Monthly category breakdown will appear here." />;
+  return <AnalyticsScreen />;
 }

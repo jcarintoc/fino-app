@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 
+import { BackupControls } from '@/features/backup/BackupControls';
 import { CategoryManager } from '@/features/categories/components/CategoryManager';
 import { Card } from '@/shared/components/Card';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
@@ -139,14 +140,7 @@ export function SettingsScreen() {
 
       <CategoryManager />
 
-      <Card className="gap-1">
-        <Text className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-          Backup & Restore
-        </Text>
-        <Text className="text-xs text-zinc-500 dark:text-zinc-400">
-          Full JSON export and device migration restore will be added in Milestone 5.
-        </Text>
-      </Card>
+      <BackupControls />
     </ScreenContainer>
   );
 }

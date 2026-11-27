@@ -32,3 +32,8 @@ Persistent agent and project memory linked from `[[BRAIN]]`.
 - **asked:** Implement Milestone 4 of the Phase 1 MVP plan
 - **decided:** Built `transactions` (`transactionSchema`, `transactionRepo` with summary totals & `last_account_id` persistence, `useTransactions`, shared `TransactionForm` + thumb-zone `Numpad`, `QuickLogScreen`, `EditTransactionScreen`, `DailySummaryHeader`, `TransactionRow`, `TransactionsFeedScreen`) plus self-contained `CategoryGrid` and `WalletPicker`
 - **shipped:** Wired `(tabs)/index`, `transaction/new`, and `transaction/[id]` routes; `npx tsc --noEmit` passed with 0 errors
+
+### 2026-11-27 — Phase 1 Milestone 5 (Monthly Analytics & JSON Backup)
+- **asked:** Implement Milestone 5 to complete the Phase 1 MVP
+- **decided:** Built `analytics` (`analyticsRepo`, `useMonthlyAnalytics`, `MonthSwitcher`, `CategoryProgressBar`, `AnalyticsScreen`) and `backup` (`backupService` using SDK 58 `File`/`Paths`, `expo-sharing`, `expo-document-picker`, Zod integrity validation, and atomic `withTransactionAsync` restore + `BackupControls`)
+- **shipped:** Wired `(tabs)/analytics` and `SettingsScreen`; `npx tsc --noEmit` passed with 0 errors; Phase 1 MVP complete

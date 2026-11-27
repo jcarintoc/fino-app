@@ -1,0 +1,188 @@
+import * as DocumentPicker from 'expo-document-picker';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+
+import { getDb } from '@/db/client';
+import { dbEvents } from '@/shared/events/dbEvents';
+
+interface SettingRow {
+  key: string;
+  value: string;
+}
+
+interface AccountRow {
+  id: string;
+  name: string;
+  type: string;
+  initial_balance_minor: number;
+  icon: string;
+  color: string;
+  include_in_total: number;
+  is_archived: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface CategoryRow {
+  id: string;
+  name: string;
+  type: string;
+  icon: string;
+  color: string;
+  sort_order: number;
+  is_archived: number;
+  created_at: string;
+}
+
+interface TransactionRow {
+  id: string;
+  type: string;
+  amount_minor: number;
+  account_id: string;
+  to_account_id: string | null;
+  category_id: string | null;
+  note: string | null;
+  transacted_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BackupPayload {
+  app: 'Fino';
+  schemaVersion: 1;
+  exportedAt: string;
+  data: {
+    settings: SettingRow[];
+    accounts: AccountRow[];
+    categories: CategoryRow[];
+    transactions: TransactionRow[];
+  };
+}
+
+function isValidBackup(value: unknown): value is BackupPayload {
+  if (!value || typeof value !== 'object') return false;
+  const v = value as Partial<BackupPayload>;
+  return (
+    v.app === 'Fino' &&
+    v.schemaVersion === 1 &&
+    Boolean(v.data) &&
+    Array.isArray(v.data?.settings) &&
+    Array.isArray(v.data?.accounts) &&
+    Array.isArray(v.data?.categories) &&
+    Array.isArray(v.data?.transactions)
+  );
+}
+
+export const backupService = {
+  async exportBackup(): Promise<void> {
+    const db = await getDb();
+    const [settings, accounts, categories, transactions] = await Promise.all([
+      db.getAllAsync<SettingRow>('SELECT key, value FROM app_settings;'),
+      db.getAllAsync<AccountRow>('SELECT * FROM accounts;'),
+      db.getAllAsync<CategoryRow>('SELECT * FROM categories;'),
+      db.getAllAsync<TransactionRow>('SELECT * FROM transactions;'),
+    ]);
+
+    const payload: BackupPayload = {
+      app: 'Fino',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      data: { settings, accounts, categories, transactions },
+    };
+
+    const file = new File(Paths.cache, `fino-backup-${new Date().toLocaleDateString('en-CA')}.json`);
+    await file.write(JSON.stringify(payload, null, 2));
+
+    if (await Sharing.isAvailableAsync()) {
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'application/json',
+        dialogTitle: 'Save Fino Backup',
+      });
+    }
+  },
+
+  async pickBackup(): Promise<BackupPayload | null> {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ['application/json', 'public.json', '*/*'],
+      copyToCacheDirectory: true,
+    });
+
+    if (result.canceled || !result.assets[0]) return null;
+
+    const raw = await new File(result.assets[0].uri).text();
+    const parsed: unknown = JSON.parse(raw);
+    if (!isValidBackup(parsed)) {
+      throw new Error("This file isn't a valid Fino backup.");
+    }
+    return parsed;
+  },
+
+  async restoreBackup(payload: BackupPayload): Promise<void> {
+    const db = await getDb();
+    const { settings, accounts, categories, transactions } = payload.data;
+
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(
+        'DELETE FROM transactions; DELETE FROM categories; DELETE FROM accounts; DELETE FROM app_settings;',
+      );
+
+      for (const s of settings) {
+        await db.runAsync('INSERT INTO app_settings (key, value) VALUES (?, ?);', s.key, s.value);
+      }
+
+      for (const a of accounts) {
+        await db.runAsync(
+          `INSERT INTO accounts (
+            id, name, type, initial_balance_minor, icon, color, include_in_total, is_archived, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          a.id,
+          a.name,
+          a.type,
+          a.initial_balance_minor,
+          a.icon,
+          a.color,
+          a.include_in_total,
+          a.is_archived,
+          a.created_at,
+          a.updated_at,
+        );
+      }
+
+      for (const c of categories) {
+        await db.runAsync(
+          `INSERT INTO categories (
+            id, name, type, icon, color, sort_order, is_archived, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+          c.id,
+          c.name,
+          c.type,
+          c.icon,
+          c.color,
+          c.sort_order,
+          c.is_archived,
+          c.created_at,
+        );
+      }
+
+      for (const t of transactions) {
+        await db.runAsync(
+          `INSERT INTO transactions (
+            id, type, amount_minor, account_id, to_account_id, category_id, note, transacted_at, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          t.id,
+          t.type,
+          t.amount_minor,
+          t.account_id,
+          t.to_account_id,
+          t.category_id,
+          t.note,
+          t.transacted_at,
+          t.created_at,
+          t.updated_at,
+        );
+      }
+    });
+
+    dbEvents.emit('all');
+  },
+};
