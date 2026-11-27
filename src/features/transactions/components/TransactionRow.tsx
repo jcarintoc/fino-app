@@ -1,7 +1,12 @@
 import { IconArrowsLeftRight } from '@tabler/icons-react-native';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
 
+import { Box } from '@/components/ui/box';
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { DbIcon } from '@/shared/constants/iconMap';
 import { formatTime } from '@/shared/utils/date';
 import { formatSignedMoney } from '@/shared/utils/money';
@@ -22,7 +27,7 @@ export function TransactionRow({
   onPress,
 }: TransactionRowProps) {
   const isTransfer = transaction.type === 'transfer';
-  const iconColor = isTransfer ? '#3B82F6' : transaction.categoryColor ?? '#64748B';
+  const categoryColor = transaction.categoryColor ?? '#64748B';
 
   const title = isTransfer
     ? `${transaction.accountName} → ${transaction.toAccountName ?? 'Wallet'}`
@@ -36,45 +41,54 @@ export function TransactionRow({
 
   const amountColor =
     transaction.type === 'income'
-      ? 'text-emerald-600 dark:text-emerald-400'
+      ? 'text-primary'
       : transaction.type === 'transfer'
-        ? 'text-blue-600 dark:text-blue-400'
-        : 'text-zinc-900 dark:text-zinc-100';
+        ? 'text-info'
+        : 'text-foreground';
 
   return (
     <Pressable
       onPress={onPress}
-      className="flex-row items-center justify-between rounded-2xl border border-zinc-200 bg-white px-3.5 py-3 active:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:active:bg-zinc-800"
+      className="rounded-2xl border border-border bg-card px-3.5 py-3 data-[active=true]:bg-muted"
     >
-      <View className="flex-1 flex-row items-center gap-3 pr-2">
-        <View
-          className="h-10 w-10 items-center justify-center rounded-full"
-          style={{ backgroundColor: `${iconColor}20` }}
-        >
+      <HStack space="md" className="items-center justify-between">
+        <HStack space="md" className="flex-1 items-center pr-2">
           {isTransfer ? (
-            <IconArrowsLeftRight size={20} color={iconColor} />
+            <Box className="h-10 w-10 items-center justify-center rounded-full bg-info/15">
+              <Icon as={IconArrowsLeftRight} size="lg" className="text-info" />
+            </Box>
           ) : (
-            <DbIcon name={transaction.categoryIcon ?? 'tag'} size={20} color={iconColor} />
+            <Box
+              className="h-10 w-10 items-center justify-center rounded-full"
+              style={{ backgroundColor: `${categoryColor}20` }}
+            >
+              <DbIcon name={transaction.categoryIcon ?? 'tag'} size={20} color={categoryColor} />
+            </Box>
           )}
-        </View>
-        <View className="flex-1">
-          <Text numberOfLines={1} className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            {title}
-          </Text>
-          <Text numberOfLines={1} className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-            {subtitle}
-          </Text>
-        </View>
-      </View>
+          <VStack className="flex-1">
+            <Text size="sm" bold isTruncated numberOfLines={1} className="text-foreground">
+              {title}
+            </Text>
+            <Text
+              size="xs"
+              isTruncated
+              numberOfLines={1}
+              className="mt-0.5 text-muted-foreground"
+            >
+              {subtitle}
+            </Text>
+          </VStack>
+        </HStack>
 
-      <Text className={`text-sm font-bold ${amountColor}`}>
-        {formatSignedMoney(
-          transaction.amountMinor,
-          transaction.type,
-          currencySymbol,
-          currencyDecimals,
-        )}
-      </Text>
+        <Text size="sm" bold className={amountColor}>
+          {formatSignedMoney(
+            transaction.amountMinor,
+            transaction.type,
+            currencySymbol,
+            currencyDecimals,
+          )}
+        </Text>
+      </HStack>
     </Pressable>
   );
 }

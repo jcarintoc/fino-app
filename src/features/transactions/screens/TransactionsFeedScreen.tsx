@@ -1,8 +1,12 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { SectionList, Text, View } from 'react-native';
+import { SectionList } from 'react-native';
 
-import { Button } from '@/shared/components/Button';
+import { Button, ButtonText } from '@/components/ui/button';
+import { Heading } from '@/components/ui/heading';
+import { HStack } from '@/components/ui/hstack';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { formatMoney } from '@/shared/utils/money';
@@ -41,16 +45,20 @@ export function TransactionsFeedScreen() {
           />
         }
         renderSectionHeader={({ section }) => (
-          <View className="mt-2 flex-row items-center justify-between px-1 py-1">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          <HStack className="mt-2 items-center justify-between px-1 py-1">
+            <Text
+              size="xs"
+              bold
+              className="uppercase tracking-wider text-muted-foreground"
+            >
               {section.title}
             </Text>
             {section.expenseTotalMinor > 0 ? (
-              <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              <Text size="xs" className="font-medium text-muted-foreground">
                 -{formatMoney(section.expenseTotalMinor, settings.currencySymbol, settings.currencyDecimals)}
               </Text>
             ) : null}
-          </View>
+          </HStack>
         )}
         renderItem={({ item }) => (
           <TransactionRow
@@ -61,19 +69,21 @@ export function TransactionsFeedScreen() {
           />
         )}
         ListEmptyComponent={
-          <View className="mt-8 items-center gap-3 px-6">
-            <Text className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          <VStack space="md" className="mt-8 items-center px-6">
+            <Heading size="md" className="text-foreground">
               No transactions yet
-            </Text>
-            <Text className="text-center text-sm text-zinc-500 dark:text-zinc-400">
+            </Heading>
+            <Text size="sm" className="text-center text-muted-foreground">
               Tap the + button below to log your first expense, income, or transfer.
             </Text>
             <Button
-              label="Log Transaction"
+              size="lg"
               onPress={() => router.push('/transaction/new')}
-              className="mt-1"
-            />
-          </View>
+              className="mt-1 rounded-xl"
+            >
+              <ButtonText>Log Transaction</ButtonText>
+            </Button>
+          </VStack>
         }
       />
     </ScreenContainer>
