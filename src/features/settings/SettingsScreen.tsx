@@ -14,9 +14,14 @@ import { VStack } from '@/components/ui/vstack';
 import { BackupControls } from '@/features/backup/BackupControls';
 import { CategoryManager } from '@/features/categories/components/CategoryManager';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
-import { useSettings } from '@/shared/hooks/useSettings';
+import { type ThemeMode, useSettings } from '@/shared/hooks/useSettings';
 
 const CURRENCY_PRESETS = ['$', 'AED', 'PHP', '€', '£', '¥'];
+const THEME_MODES: { key: ThemeMode; label: string }[] = [
+  { key: 'system', label: 'System' },
+  { key: 'light', label: 'Light' },
+  { key: 'dark', label: 'Dark' },
+];
 
 export function SettingsScreen() {
   const { settings, updateSetting } = useSettings();
@@ -147,6 +152,43 @@ export function SettingsScreen() {
               onValueChange={(val) => updateSetting('hide_balances', val ? '1' : '0')}
               trackColor={{ false: '#D4D4D8', true: '#10B981' }}
             />
+          </HStack>
+
+          <Divider />
+
+          <HStack space="md" className="items-center justify-between">
+            <VStack className="flex-1">
+              <Text size="sm" className="font-medium text-foreground">
+                Appearance
+              </Text>
+              <Text size="xs" className="text-muted-foreground">
+                Switch between System, Light, or Dark
+              </Text>
+            </VStack>
+            <Box className="rounded-xl bg-muted p-1">
+              <HStack space="xs">
+                {THEME_MODES.map((mode) => {
+                  const active = settings.themeMode === mode.key;
+                  return (
+                    <Pressable
+                      key={mode.key}
+                      onPress={() => updateSetting('theme_mode', mode.key)}
+                      className={`rounded-lg px-2.5 py-1 ${
+                        active ? 'border border-border bg-card' : 'border border-transparent'
+                      }`}
+                    >
+                      <Text
+                        size="xs"
+                        bold
+                        className={active ? 'text-foreground' : 'text-muted-foreground'}
+                      >
+                        {mode.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </HStack>
+            </Box>
           </HStack>
         </VStack>
       </Card>

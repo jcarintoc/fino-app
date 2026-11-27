@@ -10,11 +10,12 @@ import {
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, useColorScheme } from 'react-native';
 
 import { Box } from '@/components/ui/box';
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { Text } from '@/components/ui/text';
+import { getDb } from '@/db/client';
 import { initializeDatabase } from '@/db/migrations';
 
 SplashScreen.preventAutoHideAsync();
@@ -34,6 +35,13 @@ export default function RootLayout() {
     (async () => {
       try {
         await initializeDatabase();
+        const db = await getDb();
+        const themeRow = await db.getFirstAsync<{ value: string }>(
+          "SELECT value FROM app_settings WHERE key = 'theme_mode';",
+        );
+        if (themeRow?.value === 'light' || themeRow?.value === 'dark') {
+          Appearance.setColorScheme(themeRow.value);
+        }
         setDbReady(true);
       } catch (err) {
         setInitError(err instanceof Error ? err.message : 'Unable to start local storage.');
