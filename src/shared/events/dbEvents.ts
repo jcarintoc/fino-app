@@ -2,6 +2,7 @@ export type DbTopic =
   | 'transactions'
   | 'accounts'
   | 'categories'
+  | 'templates'
   | 'settings'
   | 'all';
 

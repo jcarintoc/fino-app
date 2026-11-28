@@ -62,3 +62,8 @@ Persistent agent and project memory linked from `[[BRAIN]]`.
 - **asked:** Implement Phase 2.3 of the Phase 2 Quality of Life plan
 - **decided:** Built RFC 4180 `csvService.ts` using Expo SDK 58 `File`/`Paths` and `expo-sharing`, added `Export CSV` row to `BackupControls.tsx` and filtered `CSV` export pill to `TransactionsFeedScreen.tsx`
 - **shipped:** Verified `npx expo lint` (0 errors) and `npx tsc --noEmit` (0 errors); updated [phase-2-qol-plan.md](docs/ignored-files/specs/phase-2-qol-plan.md) and [ROADMAP.md](ROADMAP.md)
+
+### 2026-11-28 — Phase 2.4 (Quick Templates)
+- **asked:** Implement Phase 2.4 of the Phase 2 Quality of Life plan
+- **decided:** Added SQLite v4 migration for `transaction_templates`, `'templates'` topic in `dbEvents.ts`, `templateRepo.ts`, `TemplateBar.tsx` (1-tap pre-fill + long-press remove dialog), `"Save as quick template"` switch in `TransactionForm.tsx`, and optional `templates` export/restore in `backupService.ts`
+- **shipped:** Verified `npx expo lint` (0 errors) and `npx tsc --noEmit` (0 errors); updated [phase-2-qol-plan.md](docs/ignored-files/specs/phase-2-qol-plan.md) and [ROADMAP.md](ROADMAP.md)

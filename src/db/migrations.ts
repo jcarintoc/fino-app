@@ -103,6 +103,27 @@ export async function initializeDatabase(): Promise<void> {
       });
     }
 
+    if (currentVersion < 4) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          CREATE TABLE IF NOT EXISTS transaction_templates (
+            id TEXT PRIMARY KEY,
+            label TEXT NOT NULL,
+            type TEXT NOT NULL CHECK(type IN ('expense', 'income', 'transfer')),
+            amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+            to_amount_minor INTEGER NULL,
+            account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            to_account_id TEXT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            category_id TEXT NULL REFERENCES categories(id) ON DELETE SET NULL,
+            note TEXT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+          );
+          PRAGMA user_version = 4;
+        `);
+      });
+    }
+
     await seedDatabase(db);
   })();
 

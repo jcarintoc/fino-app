@@ -31,6 +31,7 @@ import { Icon } from '@/components/ui/icon';
 import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { ScrollView } from '@/components/ui/scroll-view';
+import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { CategoryGrid } from '@/features/categories/components/CategoryGrid';
@@ -47,9 +48,11 @@ import {
   parseMoneyToMinor,
 } from '@/shared/utils/money';
 
+import { templateRepo } from '../api/templateRepo';
 import { transactionRepo } from '../api/transactionRepo';
 import type { TransactionInput, TransactionType } from '../types/transaction.types';
 import { Numpad } from './Numpad';
+import { TemplateBar } from './TemplateBar';
 
 interface TransactionFormProps {
   transactionId?: string;
@@ -96,6 +99,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
   const [transactedAt, setTransactedAt] = useState(() => new Date().toISOString());
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
@@ -192,6 +196,10 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
         await transactionRepo.update(transactionId, input);
       } else {
         await transactionRepo.create(input);
+        if (saveAsTemplate) {
+          const fallbackLabel = type === 'transfer' ? 'Transfer' : 'Quick Entry';
+          await templateRepo.create(note.trim() || fallbackLabel, input);
+        }
       }
       router.back();
     } finally {
@@ -268,7 +276,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
           </HStack>
         </HStack>
 
-        <Box className="mb-3 rounded-xl bg-muted p-1">
+        <Box className="mb-3 rounded-full bg-muted p-1">
           <HStack space="xs">
             {TYPES.map((item) => {
               const active = type === item.key;
@@ -280,14 +288,14 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
                     setCategoryId(null);
                     setError(null);
                   }}
-                  className={`flex-1 items-center rounded-lg py-2 ${
-                    active ? 'border border-border bg-card' : 'border border-transparent'
+                  className={`flex-1 items-center rounded-full py-2 ${
+                    active ? 'bg-primary' : 'bg-transparent'
                   }`}
                 >
                   <Text
                     size="xs"
                     bold={active}
-                    className={active ? 'text-foreground' : 'text-muted-foreground'}
+                    className={active ? 'text-primary-foreground' : 'text-muted-foreground'}
                   >
                     {item.label}
                   </Text>
@@ -296,6 +304,31 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
             })}
           </HStack>
         </Box>
+
+        {!isEditing ? (
+          <TemplateBar
+            onApply={(tpl) => {
+              setType(tpl.type);
+              setAccountId(tpl.accountId);
+              setToAccountId(tpl.toAccountId);
+              setCategoryId(tpl.categoryId);
+              setNote(tpl.note ?? '');
+              setAmountText(
+                String(tpl.amountMinor / Math.pow(10, tpl.accountCurrencyDecimals)),
+              );
+              if (tpl.toAmountMinor !== null) {
+                const dstWallet = wallets.find((w) => w.id === tpl.toAccountId);
+                const dstDec = dstWallet?.currencyDecimals ?? settings.currencyDecimals;
+                setToAmountText(String(tpl.toAmountMinor / Math.pow(10, dstDec)));
+                setToAmountEdited(true);
+              } else {
+                setToAmountText('');
+                setToAmountEdited(false);
+              }
+              setError(null);
+            }}
+          />
+        ) : null}
 
         <Pressable
           onPress={handleAmountPress}
@@ -475,16 +508,16 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
                           return next.toISOString();
                         });
                       }}
-                      className={`rounded-xl border px-3.5 py-2 ${
+                      className={`rounded-full border px-4 py-2 ${
                         active
-                          ? 'border-primary bg-primary/10'
+                          ? 'border-primary bg-primary'
                           : 'border-border bg-card'
                       }`}
                     >
                       <Text
                         size="xs"
                         bold={active}
-                        className={active ? 'text-primary' : 'text-foreground'}
+                        className={active ? 'text-primary-foreground' : 'text-foreground'}
                       >
                         {preset.label}
                       </Text>
@@ -517,10 +550,10 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
                       setShowNumpad(false);
                       setPickerMode((prev) => (prev === item.mode ? null : item.mode));
                     }}
-                    className="flex-1 flex-row items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5 data-[active=true]:bg-muted"
+                    className="flex-1 flex-row items-center justify-between rounded-full border border-border bg-card px-4 py-2.5 data-[active=true]:bg-muted"
                   >
-                    <HStack space="xs" className="items-center">
-                      <Icon as={item.icon} size="sm" className="text-muted-foreground" />
+                    <HStack space="sm" className="items-center">
+                      <Icon as={item.icon} size="md" className="text-foreground" />
                       <Text size="xs" className="font-medium text-foreground">
                         {item.value}
                       </Text>
@@ -575,6 +608,23 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
                 </Box>
               ) : null}
             </VStack>
+
+            {!isEditing ? (
+              <HStack className="items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                <VStack className="flex-1 pr-3">
+                  <Text size="xs" className="font-medium text-foreground">
+                    Save as quick template
+                  </Text>
+                  <Text size="2xs" className="text-muted-foreground">
+                    Pin for 1-tap logging next time
+                  </Text>
+                </VStack>
+                <Switch
+                  value={saveAsTemplate}
+                  onValueChange={setSaveAsTemplate}
+                />
+              </HStack>
+            ) : null}
           </VStack>
         </ScrollView>
 

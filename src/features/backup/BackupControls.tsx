@@ -1,5 +1,6 @@
 import { IconDownload, IconFileSpreadsheet, IconUpload } from '@tabler/icons-react-native';
 import React, { useState } from 'react';
+import { ActivityIndicator } from 'react-native';
 
 import {
   AlertDialog,
@@ -94,7 +95,7 @@ export function BackupControls() {
           label="Export Backup"
           subtitle="Save or share a JSON copy"
           disabled={busy}
-          trailing={busy ? <ButtonSpinner /> : undefined}
+          trailing={busy ? <ActivityIndicator size="small" /> : undefined}
           onPress={() =>
             void runExport(
               () => backupService.exportBackup(),

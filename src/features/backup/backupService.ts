@@ -51,6 +51,20 @@ interface TransactionRow {
   updated_at: string;
 }
 
+interface TemplateRow {
+  id: string;
+  label: string;
+  type: string;
+  amount_minor: number;
+  to_amount_minor?: number | null;
+  account_id: string;
+  to_account_id: string | null;
+  category_id: string | null;
+  note: string | null;
+  sort_order: number;
+  created_at: string;
+}
+
 export interface BackupPayload {
   app: 'Fino';
   schemaVersion: 1;
@@ -60,6 +74,7 @@ export interface BackupPayload {
     accounts: AccountRow[];
     categories: CategoryRow[];
     transactions: TransactionRow[];
+    templates?: TemplateRow[];
   };
 }
 
@@ -80,18 +95,19 @@ function isValidBackup(value: unknown): value is BackupPayload {
 export const backupService = {
   async exportBackup(): Promise<void> {
     const db = await getDb();
-    const [settings, accounts, categories, transactions] = await Promise.all([
+    const [settings, accounts, categories, transactions, templates] = await Promise.all([
       db.getAllAsync<SettingRow>('SELECT key, value FROM app_settings;'),
       db.getAllAsync<AccountRow>('SELECT * FROM accounts;'),
       db.getAllAsync<CategoryRow>('SELECT * FROM categories;'),
       db.getAllAsync<TransactionRow>('SELECT * FROM transactions;'),
+      db.getAllAsync<TemplateRow>('SELECT * FROM transaction_templates;'),
     ]);
 
     const payload: BackupPayload = {
       app: 'Fino',
       schemaVersion: 1,
       exportedAt: new Date().toISOString(),
-      data: { settings, accounts, categories, transactions },
+      data: { settings, accounts, categories, transactions, templates },
     };
 
     const file = new File(Paths.cache, `fino-backup-${new Date().toLocaleDateString('en-CA')}.json`);
@@ -123,11 +139,11 @@ export const backupService = {
 
   async restoreBackup(payload: BackupPayload): Promise<void> {
     const db = await getDb();
-    const { settings, accounts, categories, transactions } = payload.data;
+    const { settings, accounts, categories, transactions, templates = [] } = payload.data;
 
     await db.withTransactionAsync(async () => {
       await db.execAsync(
-        'DELETE FROM transactions; DELETE FROM categories; DELETE FROM accounts; DELETE FROM app_settings;',
+        'DELETE FROM transaction_templates; DELETE FROM transactions; DELETE FROM categories; DELETE FROM accounts; DELETE FROM app_settings;',
       );
 
       for (const s of settings) {
@@ -198,6 +214,25 @@ export const backupService = {
           t.transacted_at,
           t.created_at,
           t.updated_at,
+        );
+      }
+
+      for (const tpl of templates) {
+        await db.runAsync(
+          `INSERT INTO transaction_templates (
+            id, label, type, amount_minor, to_amount_minor, account_id, to_account_id, category_id, note, sort_order, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          tpl.id,
+          tpl.label,
+          tpl.type,
+          tpl.amount_minor,
+          tpl.to_amount_minor ?? null,
+          tpl.account_id,
+          tpl.to_account_id,
+          tpl.category_id,
+          tpl.note,
+          tpl.sort_order,
+          tpl.created_at,
         );
       }
     });

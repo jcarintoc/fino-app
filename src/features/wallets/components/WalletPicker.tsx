@@ -49,30 +49,30 @@ export function WalletPicker({
             <Pressable
               key={wallet.id}
               onPress={() => onSelect(wallet.id)}
-              className={`rounded-xl border px-3 py-2 data-[active=true]:opacity-80 ${
+              className={`rounded-full border py-1.5 pl-2 pr-3.5 data-[active=true]:opacity-85 ${
                 active
-                  ? 'border-primary bg-accent'
+                  ? 'border-primary bg-primary'
                   : 'border-border bg-card'
               }`}
             >
               <HStack space="sm" className="items-center">
                 <Box
-                  className={`h-6 w-6 items-center justify-center rounded-full ${
-                    active ? 'bg-primary' : 'bg-muted'
+                  className={`h-7 w-7 items-center justify-center rounded-full ${
+                    active ? 'bg-primary-foreground/15' : 'bg-muted'
                   }`}
                 >
                   <EntityIcon
                     icon={wallet.icon}
-                    iconSize="xs"
-                    emojiSize="xs"
-                    className={active ? 'text-primary-foreground' : 'text-muted-foreground'}
+                    iconSize="sm"
+                    emojiSize="sm"
+                    className={active ? 'text-primary-foreground' : 'text-foreground'}
                   />
                 </Box>
                 <Text
-                  size="sm"
+                  size="xs"
                   className={
                     active
-                      ? 'font-semibold text-foreground'
+                      ? 'font-semibold text-primary-foreground'
                       : 'font-medium text-foreground'
                   }
                 >
