@@ -54,7 +54,7 @@ const formControlHelperStyle = tva({
 });
 
 const formControlHelperTextStyle = tva({
-  base: 'text-foreground/70 font-body text-sm',
+  base: 'text-foreground opacity-70 font-body text-sm',
   variants: {
     isTruncated: {
       true: 'web:truncate',
