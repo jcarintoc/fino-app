@@ -57,3 +57,8 @@ Persistent agent and project memory linked from `[[BRAIN]]`.
 - **asked:** Implement Phase 2.2 of the Phase 2 Quality of Life plan
 - **decided:** Added `TransactionFilters` and parameterized `listFiltered` SQL query in `transactionRepo.ts`, updated `useTransactions` to return `filteredItems`, created `CategoryFilterPicker.tsx` and `TransactionFilterBar.tsx`, and wired search toggle + filtered empty state into `TransactionsFeedScreen.tsx`
 - **shipped:** Verified `npx expo lint` (0 errors) and `npx tsc --noEmit` (0 errors); updated [phase-2-qol-plan.md](docs/ignored-files/specs/phase-2-qol-plan.md) and [ROADMAP.md](ROADMAP.md)
+
+### 2026-11-28 — Phase 2.3 (CSV Spreadsheet Export)
+- **asked:** Implement Phase 2.3 of the Phase 2 Quality of Life plan
+- **decided:** Built RFC 4180 `csvService.ts` using Expo SDK 58 `File`/`Paths` and `expo-sharing`, added `Export CSV` row to `BackupControls.tsx` and filtered `CSV` export pill to `TransactionsFeedScreen.tsx`
+- **shipped:** Verified `npx expo lint` (0 errors) and `npx tsc --noEmit` (0 errors); updated [phase-2-qol-plan.md](docs/ignored-files/specs/phase-2-qol-plan.md) and [ROADMAP.md](ROADMAP.md)

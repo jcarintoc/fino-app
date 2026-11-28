@@ -1,4 +1,4 @@
-import { IconDownload, IconUpload } from '@tabler/icons-react-native';
+import { IconDownload, IconFileSpreadsheet, IconUpload } from '@tabler/icons-react-native';
 import React, { useState } from 'react';
 
 import {
@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/text';
 import { SettingsGroup, SettingsRow } from '@/features/settings/components/SettingsList';
 
 import { backupService, type BackupPayload } from './backupService';
+import { csvService } from './csvService';
 
 export function BackupControls() {
   const [busy, setBusy] = useState(false);
@@ -22,20 +23,18 @@ export function BackupControls() {
   const [pendingBackup, setPendingBackup] = useState<BackupPayload | null>(null);
   const [status, setStatus] = useState<{ message: string; isError: boolean } | null>(null);
 
-  async function handleExport() {
+  async function runExport(
+    action: () => Promise<void>,
+    successMessage: string,
+    errorMessage: string,
+  ) {
     setBusy(true);
     setStatus(null);
     try {
-      await backupService.exportBackup();
-      setStatus({
-        message: 'Your backup is ready to save or share.',
-        isError: false,
-      });
+      await action();
+      setStatus({ message: successMessage, isError: false });
     } catch {
-      setStatus({
-        message: 'Unable to create a backup right now.',
-        isError: true,
-      });
+      setStatus({ message: errorMessage, isError: true });
     } finally {
       setBusy(false);
     }
@@ -96,7 +95,26 @@ export function BackupControls() {
           subtitle="Save or share a JSON copy"
           disabled={busy}
           trailing={busy ? <ButtonSpinner /> : undefined}
-          onPress={() => void handleExport()}
+          onPress={() =>
+            void runExport(
+              () => backupService.exportBackup(),
+              'Your backup is ready to save or share.',
+              'Unable to create a backup right now.',
+            )
+          }
+        />
+        <SettingsRow
+          icon={IconFileSpreadsheet}
+          label="Export CSV"
+          subtitle="Open your entries in Excel or Sheets"
+          disabled={busy}
+          onPress={() =>
+            void runExport(
+              () => csvService.exportAll(),
+              'Your spreadsheet export is ready to save or share.',
+              'Unable to export a spreadsheet right now.',
+            )
+          }
         />
         <SettingsRow
           icon={IconDownload}

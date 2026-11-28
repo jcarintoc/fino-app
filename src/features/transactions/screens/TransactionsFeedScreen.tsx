@@ -1,4 +1,4 @@
-import { IconReceipt, IconSearch, IconX } from '@tabler/icons-react-native';
+import { IconFileSpreadsheet, IconReceipt, IconSearch, IconX } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { SectionList } from 'react-native';
@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { csvService } from '@/features/backup/csvService';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { formatMoney } from '@/shared/utils/money';
@@ -107,13 +108,25 @@ export function TransactionsFeedScreen() {
             />
 
             {hasActiveFilters ? (
-              <HStack className="items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2">
+              <HStack space="xs" className="items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2">
                 <Pressable onPress={() => setCommandOpen(true)} className="flex-1">
                   <Text size="xs" className="font-medium text-foreground">
                     Filtered · {filteredItems.length}{' '}
                     {filteredItems.length === 1 ? 'entry' : 'entries'}
                   </Text>
                 </Pressable>
+                {filteredItems.length > 0 ? (
+                  <Pressable
+                    onPress={() => void csvService.exportRows(filteredItems)}
+                    accessibilityLabel="Export filtered entries to CSV"
+                    className="flex-row items-center gap-1 rounded-lg bg-muted px-2 py-1"
+                  >
+                    <Icon as={IconFileSpreadsheet} size="xs" className="text-foreground" />
+                    <Text size="2xs" className="font-medium text-foreground">
+                      CSV
+                    </Text>
+                  </Pressable>
+                ) : null}
                 <Pressable
                   onPress={() => setFilters(DEFAULT_FILTERS)}
                   accessibilityLabel="Clear filters"
