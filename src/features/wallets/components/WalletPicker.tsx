@@ -53,27 +53,27 @@ export function WalletPicker({
               onPress={() => onSelect(wallet.id)}
               className={`rounded-xl border px-3 py-2 data-[active=true]:opacity-80 ${
                 active
-                  ? 'border-primary bg-primary/10'
+                  ? 'border-primary bg-accent'
                   : 'border-border bg-card'
               }`}
             >
               <HStack space="sm" className="items-center">
                 <Box
                   className={`h-6 w-6 items-center justify-center rounded-full ${
-                    active ? 'bg-primary/15' : 'bg-muted'
+                    active ? 'bg-primary' : 'bg-muted'
                   }`}
                 >
                   <Icon
                     as={IconComp}
                     size="xs"
-                    className={active ? 'text-primary' : 'text-muted-foreground'}
+                    className={active ? 'text-primary-foreground' : 'text-muted-foreground'}
                   />
                 </Box>
                 <Text
                   size="sm"
                   className={
                     active
-                      ? 'font-semibold text-primary'
+                      ? 'font-semibold text-foreground'
                       : 'font-medium text-foreground'
                   }
                 >

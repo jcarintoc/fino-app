@@ -7,8 +7,8 @@ import {
   IconX,
 } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Keyboard, Platform } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -82,6 +82,35 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const baseHeightRef = useRef<number | null>(null);
+  const currentHeightRef = useRef<number>(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      const baseHeight = baseHeightRef.current;
+      const shrank =
+        baseHeight !== null && baseHeight - currentHeightRef.current > 50;
+      setKeyboardOffset(shrank ? 0 : e.endCoordinates.height);
+      requestAnimationFrame(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      });
+    });
+
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardOffset(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (!transactionId) return;
@@ -155,10 +184,18 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
   }
 
   return (
-    <ScreenContainer>
-      <KeyboardAvoidingView
+    <ScreenContainer
+      onLayout={(e) => {
+        const h = e.nativeEvent.layout.height;
+        currentHeightRef.current = h;
+        if (baseHeightRef.current === null || h > baseHeightRef.current) {
+          baseHeightRef.current = h;
+        }
+      }}
+    >
+      <Box
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ paddingBottom: keyboardOffset }}
       >
         <HStack className="items-center justify-between pb-3">
           <Heading size="lg" bold className="text-foreground">
@@ -256,6 +293,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
         </Pressable>
 
         <ScrollView
+          ref={scrollViewRef}
           className="flex-1"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -316,7 +354,12 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
                 <InputField
                   value={note}
                   onChangeText={setNote}
-                  onFocus={() => setShowNumpad(false)}
+                  onFocus={() => {
+                    setShowNumpad(false);
+                    requestAnimationFrame(() => {
+                      scrollViewRef.current?.scrollToEnd({ animated: true });
+                    });
+                  }}
                   placeholder="Add a note (optional)"
                   returnKeyType="done"
                 />
@@ -327,7 +370,9 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
 
         <VStack
           space="sm"
-          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+          style={{
+            paddingBottom: keyboardOffset > 0 ? 12 : Math.max(insets.bottom, 12),
+          }}
           className="border-t border-border bg-background pt-3"
         >
           {error ? (
@@ -366,7 +411,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
             <ButtonText>{saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Save'}</ButtonText>
           </Button>
         </VStack>
-      </KeyboardAvoidingView>
+      </Box>
 
       <AlertDialog isOpen={showDeleteDialog} onClose={() => setShowDeleteDialog(false)}>
         <AlertDialogBackdrop />

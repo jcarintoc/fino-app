@@ -35,21 +35,21 @@ export function CategoryGrid({
             onPress={() => onSelect(cat.id)}
             className={`w-[31.5%] rounded-2xl border p-3 data-[active=true]:opacity-80 ${
               isSelected
-                ? "border-primary bg-primary/10"
+                ? "border-primary bg-accent"
                 : "border-border bg-card"
             }`}
           >
             <VStack space="xs" className="items-start">
               <Box
                 className={`h-8 w-8 items-center justify-center rounded-full ${
-                  isSelected ? "bg-primary/15" : "bg-muted"
+                  isSelected ? "bg-primary" : "bg-muted"
                 }`}
               >
                 <Icon
                   as={IconComp}
                   size="sm"
                   className={
-                    isSelected ? "text-primary" : "text-muted-foreground"
+                    isSelected ? "text-primary-foreground" : "text-muted-foreground"
                   }
                 />
               </Box>
@@ -59,7 +59,7 @@ export function CategoryGrid({
                 numberOfLines={1}
                 className={`text-center ${
                   isSelected
-                    ? "font-semibold text-primary"
+                    ? "font-semibold text-foreground"
                     : "font-medium text-foreground"
                 }`}
               >
