@@ -59,7 +59,7 @@ export function TransactionRow({
       className="rounded-2xl border border-border bg-card px-3.5 py-3 data-[active=true]:bg-muted"
     >
       <HStack space="md" className="relative items-center justify-between">
-        <Box className="absolute -top-7 left-1 h-8 w-8 items-center justify-center rounded-lg bg-muted ring-4 ring-background">
+        <Box className="absolute -top-7 left-1 h-8 w-8 items-center justify-center rounded-lg outline outline-border bg-card ring-5 ring-background">
           <Icon as={RowIcon} size="sm" className="text-foreground" />
         </Box>
         <HStack space="md" className="flex-1 items-center pr-2 pt-4">
