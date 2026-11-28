@@ -38,6 +38,12 @@
       "expo-sqlite",
       "expo-sharing",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Fino to use Face ID to lock and unlock the app."
+        }
+      ],
+      [
         "expo-font",
         {
           "android": {

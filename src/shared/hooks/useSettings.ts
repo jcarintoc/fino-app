@@ -16,6 +16,7 @@ export interface AppSettings {
   exchangeRateUpdatedAt: string | null;
   ratesMap: Record<string, number>;
   hideBalances: boolean;
+  biometricLock: boolean;
   lastAccountId: string | null;
   themeMode: ThemeMode;
 }
@@ -29,6 +30,7 @@ const INITIAL_SETTINGS: AppSettings = {
   exchangeRateUpdatedAt: null,
   ratesMap: {},
   hideBalances: false,
+  biometricLock: false,
   lastAccountId: null,
   themeMode: 'system',
 };
@@ -81,6 +83,7 @@ export function useSettings() {
       exchangeRateUpdatedAt: map.get('exchange_rate_updated_at') ?? null,
       ratesMap,
       hideBalances: map.get('hide_balances') === '1',
+      biometricLock: map.get('biometric_lock') === '1',
       lastAccountId: map.get('last_account_id') ?? null,
       themeMode,
     });

@@ -11,6 +11,7 @@ import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { Text } from '@/components/ui/text';
 import { getDb } from '@/db/client';
 import { initializeDatabase } from '@/db/migrations';
+import { BiometricGate } from '@/shared/components/BiometricGate';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -80,7 +81,8 @@ export default function RootLayout() {
   return (
     <GluestackUIProvider mode={colorScheme === 'dark' ? 'dark' : 'light'}>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack screenOptions={{ headerShown: false }}>
+        <BiometricGate>
+          <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen
             name="transaction/new"
@@ -106,6 +108,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings/categories" />
           <Stack.Screen name="settings/backup" />
         </Stack>
+        </BiometricGate>
       </ThemeProvider>
     </GluestackUIProvider>
   );

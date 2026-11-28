@@ -2,12 +2,13 @@ import {
   IconCurrencyDollar,
   IconDatabase,
   IconEyeOff,
+  IconLock,
   IconPalette,
   IconTags,
 } from '@tabler/icons-react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
@@ -20,6 +21,7 @@ import { VStack } from '@/components/ui/vstack';
 import { useCategories } from '@/features/categories/hooks/useCategories';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { type ThemeMode, useSettings } from '@/shared/hooks/useSettings';
+import { getLocalAuthentication } from '@/shared/utils/biometrics';
 
 import { SettingsGroup, SettingsRow } from './components/SettingsList';
 
@@ -31,6 +33,7 @@ const THEME_MODES: { key: ThemeMode; label: string }[] = [
 
 export function SettingsScreen() {
   const { settings, updateSetting } = useSettings();
+  const [securityMessage, setSecurityMessage] = useState<string | null>(null);
   const { categories: expenseCategories } = useCategories({ type: 'expense' });
   const { categories: incomeCategories } = useCategories({ type: 'income' });
 
@@ -39,6 +42,33 @@ export function SettingsScreen() {
     ? `${settings.currencySymbol} · ${settings.secondaryCurrencySymbol}`
     : settings.currencySymbol;
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+
+  async function handleToggleBiometric(nextValue: boolean) {
+    setSecurityMessage(null);
+    const localAuth = getLocalAuthentication();
+    if (!localAuth) {
+      setSecurityMessage('App lock requires an updated app build on this device.');
+      return;
+    }
+
+    if (nextValue) {
+      const [hasHardware, isEnrolled] = await Promise.all([
+        localAuth.hasHardwareAsync(),
+        localAuth.isEnrolledAsync(),
+      ]);
+      if (!hasHardware || !isEnrolled) {
+        setSecurityMessage('Set up Face ID or fingerprint on this device first.');
+        return;
+      }
+    }
+
+    const auth = await localAuth.authenticateAsync({
+      promptMessage: nextValue ? 'Confirm to enable App Lock' : 'Confirm to turn off App Lock',
+    });
+    if (auth.success) {
+      await updateSetting('biometric_lock', nextValue ? '1' : '0');
+    }
+  }
 
   return (
     <ScreenContainer scrollable contentClassName="gap-5">
@@ -113,6 +143,23 @@ export function SettingsScreen() {
             </HStack>
           </Box>
         </VStack>
+      </SettingsGroup>
+
+      <SettingsGroup
+        title="Security"
+        footer={securityMessage ?? undefined}
+      >
+        <SettingsRow
+          icon={IconLock}
+          label="App Lock"
+          subtitle="Require Face ID or fingerprint"
+          trailing={
+            <Switch
+              value={settings.biometricLock}
+              onValueChange={(val) => void handleToggleBiometric(val)}
+            />
+          }
+        />
       </SettingsGroup>
 
       <SettingsGroup title="Data">

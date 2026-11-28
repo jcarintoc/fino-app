@@ -67,3 +67,8 @@ Persistent agent and project memory linked from `[[BRAIN]]`.
 - **asked:** Implement Phase 2.4 of the Phase 2 Quality of Life plan
 - **decided:** Added SQLite v4 migration for `transaction_templates`, `'templates'` topic in `dbEvents.ts`, `templateRepo.ts`, `TemplateBar.tsx` (1-tap pre-fill + long-press remove dialog), `"Save as quick template"` switch in `TransactionForm.tsx`, and optional `templates` export/restore in `backupService.ts`
 - **shipped:** Verified `npx expo lint` (0 errors) and `npx tsc --noEmit` (0 errors); updated [phase-2-qol-plan.md](docs/ignored-files/specs/phase-2-qol-plan.md) and [ROADMAP.md](ROADMAP.md)
+
+### 2026-11-28 — Phase 2.5 (Biometric App Lock)
+- **asked:** Implement Phase 2.5 of the Phase 2 Quality of Life plan
+- **decided:** Installed `expo-local-authentication`, added `biometricLock` to `useSettings.ts`, added **App Lock** toggle under **Security** in `SettingsScreen.tsx`, and created `BiometricGate.tsx` wrapping `RootLayout` to lock on launch and background-to-active resume
+- **shipped:** Verified `npx expo lint` (0 errors) and `npx tsc --noEmit` (0 errors); Phase 2 Quality of Life complete
