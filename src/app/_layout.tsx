@@ -4,7 +4,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { Appearance, useColorScheme } from 'react-native';
+import { Appearance, AppState, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Box } from '@/components/ui/box';
@@ -12,6 +12,7 @@ import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { Text } from '@/components/ui/text';
 import { getDb } from '@/db/client';
 import { initializeDatabase } from '@/db/migrations';
+import { recurringRepo } from '@/features/transactions/api/recurringRepo';
 import { BiometricGate } from '@/shared/components/BiometricGate';
 
 SplashScreen.preventAutoHideAsync();
@@ -40,6 +41,7 @@ export default function RootLayout() {
     (async () => {
       try {
         await initializeDatabase();
+        await recurringRepo.runDue();
         const db = await getDb();
         const themeRow = await db.getFirstAsync<{ value: string }>(
           "SELECT value FROM app_settings WHERE key = 'theme_mode';",
@@ -62,6 +64,16 @@ export default function RootLayout() {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [dbReady, initError, fontsLoaded, fontError]);
+
+  useEffect(() => {
+    if (!dbReady) return;
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void recurringRepo.runDue();
+      }
+    });
+    return () => sub.remove();
+  }, [dbReady]);
 
   if (initError) {
     return (
@@ -108,6 +120,7 @@ export default function RootLayout() {
           />
           <Stack.Screen name="settings/currency" />
           <Stack.Screen name="settings/categories" />
+          <Stack.Screen name="settings/recurring" />
           <Stack.Screen name="settings/backup" />
         </Stack>
         </BiometricGate>

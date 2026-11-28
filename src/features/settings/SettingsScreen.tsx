@@ -4,11 +4,12 @@ import {
   IconEyeOff,
   IconLock,
   IconPalette,
+  IconRepeat,
   IconTags,
 } from '@tabler/icons-react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
@@ -19,7 +20,9 @@ import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useCategories } from '@/features/categories/hooks/useCategories';
+import { recurringRepo } from '@/features/transactions/api/recurringRepo';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
+import { dbEvents } from '@/shared/events/dbEvents';
 import { type ThemeMode, useSettings } from '@/shared/hooks/useSettings';
 import { getLocalAuthentication } from '@/shared/utils/biometrics';
 
@@ -34,8 +37,19 @@ const THEME_MODES: { key: ThemeMode; label: string }[] = [
 export function SettingsScreen() {
   const { settings, updateSetting } = useSettings();
   const [securityMessage, setSecurityMessage] = useState<string | null>(null);
+  const [activeRecurringCount, setActiveRecurringCount] = useState(0);
   const { categories: expenseCategories } = useCategories({ type: 'expense' });
   const { categories: incomeCategories } = useCategories({ type: 'income' });
+
+  const loadRecurringCount = useCallback(async () => {
+    const list = await recurringRepo.list();
+    setActiveRecurringCount(list.filter((r) => r.isActive).length);
+  }, []);
+
+  useEffect(() => {
+    void Promise.resolve().then(loadRecurringCount);
+    return dbEvents.subscribe('recurring', loadRecurringCount);
+  }, [loadRecurringCount]);
 
   const activeCategoryCount = expenseCategories.length + incomeCategories.length;
   const currencyValue = settings.secondaryCurrencySymbol
@@ -88,6 +102,12 @@ export function SettingsScreen() {
           label="Categories"
           value={String(activeCategoryCount)}
           onPress={() => router.push('/settings/categories')}
+        />
+        <SettingsRow
+          icon={IconRepeat}
+          label="Recurring"
+          value={String(activeRecurringCount)}
+          onPress={() => router.push('/settings/recurring')}
         />
       </SettingsGroup>
 

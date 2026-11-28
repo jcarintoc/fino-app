@@ -3,6 +3,7 @@ export type DbTopic =
   | 'accounts'
   | 'categories'
   | 'templates'
+  | 'recurring'
   | 'settings'
   | 'all';
 

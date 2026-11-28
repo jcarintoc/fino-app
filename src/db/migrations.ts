@@ -133,6 +133,29 @@ export async function initializeDatabase(): Promise<void> {
       });
     }
 
+    if (currentVersion < 6) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          CREATE TABLE IF NOT EXISTS recurring_rules (
+            id TEXT PRIMARY KEY,
+            type TEXT NOT NULL CHECK(type IN ('expense', 'income', 'transfer')),
+            amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+            to_amount_minor INTEGER NULL,
+            account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            to_account_id TEXT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            category_id TEXT NULL REFERENCES categories(id) ON DELETE SET NULL,
+            note TEXT NULL,
+            frequency TEXT NOT NULL CHECK(frequency IN ('daily', 'weekly', 'biweekly', 'monthly', 'quarterly', 'yearly')),
+            day_of_month INTEGER NULL,
+            next_run_at TEXT NOT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+          );
+          PRAGMA user_version = 6;
+        `);
+      });
+    }
+
     await seedDatabase(db);
   })();
 

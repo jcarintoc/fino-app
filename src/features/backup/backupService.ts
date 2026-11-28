@@ -66,6 +66,22 @@ interface TemplateRow {
   created_at: string;
 }
 
+interface RecurringRow {
+  id: string;
+  type: string;
+  amount_minor: number;
+  to_amount_minor?: number | null;
+  account_id: string;
+  to_account_id: string | null;
+  category_id: string | null;
+  note: string | null;
+  frequency: string;
+  day_of_month: number | null;
+  next_run_at: string;
+  is_active: number;
+  created_at: string;
+}
+
 export interface BackupPayload {
   app: 'Fino';
   schemaVersion: 1;
@@ -76,6 +92,7 @@ export interface BackupPayload {
     categories: CategoryRow[];
     transactions: TransactionRow[];
     templates?: TemplateRow[];
+    recurring?: RecurringRow[];
   };
 }
 
@@ -96,19 +113,20 @@ function isValidBackup(value: unknown): value is BackupPayload {
 export const backupService = {
   async exportBackup(): Promise<void> {
     const db = await getDb();
-    const [settings, accounts, categories, transactions, templates] = await Promise.all([
+    const [settings, accounts, categories, transactions, templates, recurring] = await Promise.all([
       db.getAllAsync<SettingRow>('SELECT key, value FROM app_settings;'),
       db.getAllAsync<AccountRow>('SELECT * FROM accounts;'),
       db.getAllAsync<CategoryRow>('SELECT * FROM categories;'),
       db.getAllAsync<TransactionRow>('SELECT * FROM transactions;'),
       db.getAllAsync<TemplateRow>('SELECT * FROM transaction_templates;'),
+      db.getAllAsync<RecurringRow>('SELECT * FROM recurring_rules;'),
     ]);
 
     const payload: BackupPayload = {
       app: 'Fino',
       schemaVersion: 1,
       exportedAt: new Date().toISOString(),
-      data: { settings, accounts, categories, transactions, templates },
+      data: { settings, accounts, categories, transactions, templates, recurring },
     };
 
     const file = new File(Paths.cache, `fino-backup-${new Date().toLocaleDateString('en-CA')}.json`);
@@ -140,11 +158,18 @@ export const backupService = {
 
   async restoreBackup(payload: BackupPayload): Promise<void> {
     const db = await getDb();
-    const { settings, accounts, categories, transactions, templates = [] } = payload.data;
+    const {
+      settings,
+      accounts,
+      categories,
+      transactions,
+      templates = [],
+      recurring = [],
+    } = payload.data;
 
     await db.withTransactionAsync(async () => {
       await db.execAsync(
-        'DELETE FROM transaction_templates; DELETE FROM transactions; DELETE FROM categories; DELETE FROM accounts; DELETE FROM app_settings;',
+        'DELETE FROM recurring_rules; DELETE FROM transaction_templates; DELETE FROM transactions; DELETE FROM categories; DELETE FROM accounts; DELETE FROM app_settings;',
       );
 
       for (const s of settings) {
@@ -235,6 +260,28 @@ export const backupService = {
           tpl.note,
           tpl.sort_order,
           tpl.created_at,
+        );
+      }
+
+      for (const r of recurring) {
+        await db.runAsync(
+          `INSERT INTO recurring_rules (
+            id, type, amount_minor, to_amount_minor, account_id, to_account_id,
+            category_id, note, frequency, day_of_month, next_run_at, is_active, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          r.id,
+          r.type,
+          r.amount_minor,
+          r.to_amount_minor ?? null,
+          r.account_id,
+          r.to_account_id,
+          r.category_id,
+          r.note,
+          r.frequency,
+          r.day_of_month,
+          r.next_run_at,
+          r.is_active,
+          r.created_at,
         );
       }
     });
