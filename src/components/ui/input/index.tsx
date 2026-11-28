@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 import { createInput } from '@gluestack-ui/core/input/creator';
-import { View, Pressable, TextInput } from 'react-native';
+import { View, Pressable, TextInput, StyleSheet } from 'react-native';
 import { tva } from '@gluestack-ui/utils/nativewind-utils';
 import { withStyleContext } from '@gluestack-ui/utils/nativewind-utils';
 import { styled } from 'nativewind';
@@ -42,7 +42,7 @@ const inputSlotStyle = tva({
 });
 
 const inputFieldStyle = tva({
-  base: 'flex-1 font-sans text-foreground text-sm md:text-sm py-1 h-full placeholder:text-muted-foreground  web:outline-none ios:leading-[0px] web:cursor-text web:data-[disabled=true]:cursor-not-allowed',
+  base: 'flex-1 font-sans text-foreground text-sm md:text-sm py-0 placeholder:text-muted-foreground web:outline-none ios:leading-[0px] web:cursor-text web:data-[disabled=true]:cursor-not-allowed',
 });
 
 type IInputProps = React.ComponentProps<typeof UIInput> &
@@ -104,11 +104,21 @@ type IInputFieldProps = React.ComponentProps<typeof UIInput.Input> &
 const InputField = React.forwardRef<
   React.ComponentRef<typeof UIInput.Input>,
   IInputFieldProps
->(function InputField({ className, ...props }, ref) {
+>(function InputField(
+  { className, textAlignVertical, scrollEnabled, style, ...props },
+  ref
+) {
   return (
     <UIInput.Input
       ref={ref}
+      textAlignVertical={textAlignVertical ?? (props.multiline ? 'top' : 'center')}
+      scrollEnabled={scrollEnabled ?? Boolean(props.multiline)}
       {...props}
+      style={
+        props.multiline
+          ? style
+          : StyleSheet.flatten([{ includeFontPadding: false }, style])
+      }
       className={inputFieldStyle({
         class: className,
       })}

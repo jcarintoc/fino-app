@@ -1,6 +1,16 @@
-import { IconAlertCircle, IconNote, IconTrash, IconX } from '@tabler/icons-react-native';
+import {
+  IconAlertCircle,
+  IconCalculator,
+  IconCheck,
+  IconNote,
+  IconTrash,
+  IconX,
+} from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   AlertDialog,
@@ -12,15 +22,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import {
-  FormControl,
-  FormControlError,
-  FormControlErrorIcon,
-  FormControlErrorText,
-} from '@/components/ui/form-control';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { ScrollView } from '@/components/ui/scroll-view';
@@ -63,9 +67,11 @@ function validateInput(input: TransactionInput): string | null {
 export function TransactionForm({ transactionId }: TransactionFormProps) {
   const isEditing = Boolean(transactionId);
   const { settings } = useSettings();
+  const insets = useSafeAreaInsets();
 
   const [type, setType] = useState<TransactionType>('expense');
   const [amountText, setAmountText] = useState('0');
+  const [showNumpad, setShowNumpad] = useState(false);
   const [accountId, setAccountId] = useState<string | null>(null);
   const effectiveAccountId = accountId ?? (isEditing ? null : settings.lastAccountId);
   const [toAccountId, setToAccountId] = useState<string | null>(null);
@@ -134,169 +140,233 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
     }
   }
 
-  const amountColor =
-    type === 'income'
+  const isZeroAmount = amountText === '0' || amountText === '0.';
+  const amountColor = isZeroAmount
+    ? 'text-muted-foreground'
+    : type === 'income'
       ? 'text-primary'
       : type === 'transfer'
         ? 'text-info'
         : 'text-foreground';
 
+  function handleAmountPress() {
+    Keyboard.dismiss();
+    setShowNumpad((prev) => !prev);
+  }
+
   return (
-    <ScreenContainer className="pb-4">
-      <HStack className="items-center justify-between pb-2">
-        <Heading size="lg" bold className="text-foreground">
-          {isEditing ? 'Edit Transaction' : 'Quick Log'}
-        </Heading>
-        <HStack space="xs" className="items-center">
-          {isEditing ? (
+    <ScreenContainer>
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <HStack className="items-center justify-between pb-3">
+          <Heading size="lg" bold className="text-foreground">
+            {isEditing ? 'Edit Transaction' : 'Quick Log'}
+          </Heading>
+          <HStack space="xs" className="items-center">
+            {isEditing ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                onPress={() => setShowDeleteDialog(true)}
+                accessibilityLabel="Delete transaction"
+              >
+                <ButtonIcon as={IconTrash} className="text-destructive" />
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               size="icon"
-              onPress={() => setShowDeleteDialog(true)}
-              accessibilityLabel="Delete transaction"
+              onPress={() => router.back()}
+              accessibilityLabel="Close"
             >
-              <ButtonIcon as={IconTrash} className="text-destructive" />
+              <ButtonIcon as={IconX} className="text-muted-foreground" />
             </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            size="icon"
-            onPress={() => router.back()}
-            accessibilityLabel="Close"
-          >
-            <ButtonIcon as={IconX} className="text-muted-foreground" />
-          </Button>
+          </HStack>
         </HStack>
-      </HStack>
 
-      <Box className="mb-3 rounded-xl bg-muted p-1">
-        <HStack space="xs">
-          {TYPES.map((item) => {
-            const active = type === item.key;
-            return (
-              <Pressable
-                key={item.key}
-                onPress={() => {
-                  setType(item.key);
-                  setCategoryId(null);
-                  setError(null);
-                }}
-                className={`flex-1 items-center rounded-lg py-2 ${
-                  active ? 'border border-border bg-card' : 'border border-transparent'
+        <Box className="mb-3 rounded-xl bg-muted p-1">
+          <HStack space="xs">
+            {TYPES.map((item) => {
+              const active = type === item.key;
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => {
+                    setType(item.key);
+                    setCategoryId(null);
+                    setError(null);
+                  }}
+                  className={`flex-1 items-center rounded-lg py-2 ${
+                    active ? 'border border-border bg-card' : 'border border-transparent'
+                  }`}
+                >
+                  <Text
+                    size="xs"
+                    bold={active}
+                    className={active ? 'text-foreground' : 'text-muted-foreground'}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </HStack>
+        </Box>
+
+        <Pressable
+          onPress={handleAmountPress}
+          accessibilityRole="button"
+          accessibilityLabel="Enter amount"
+          className={`mb-4 rounded-2xl border bg-card px-4 py-4 data-[active=true]:opacity-90 ${
+            showNumpad ? 'border-primary' : 'border-border'
+          }`}
+        >
+          <HStack className="items-center justify-between">
+            <HStack space="xs" className="items-baseline">
+              <Text size="xl" bold className="text-muted-foreground">
+                {settings.currencySymbol}
+              </Text>
+              <Heading size="4xl" bold className={`tabular-nums tracking-tight ${amountColor}`}>
+                {amountText}
+              </Heading>
+            </HStack>
+            <HStack
+              space="xs"
+              className={`items-center rounded-lg px-2.5 py-1.5 ${
+                showNumpad ? 'bg-primary/10' : 'bg-muted'
+              }`}
+            >
+              <Icon
+                as={showNumpad ? IconCheck : IconCalculator}
+                size="xs"
+                className={showNumpad ? 'text-primary' : 'text-muted-foreground'}
+              />
+              <Text
+                size="xs"
+                className={`font-medium ${
+                  showNumpad ? 'text-primary' : 'text-muted-foreground'
                 }`}
               >
-                <Text
-                  size="xs"
-                  bold={active}
-                  className={active ? 'text-foreground' : 'text-muted-foreground'}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </HStack>
-      </Box>
+                {showNumpad ? 'Done' : 'Amount'}
+              </Text>
+            </HStack>
+          </HStack>
+        </Pressable>
 
-      <Card size="sm" className="mb-3 items-center rounded-2xl py-3.5">
-        <HStack space="xs" className="items-baseline">
-          <Text size="xl" bold className="text-muted-foreground">
-            {settings.currencySymbol}
-          </Text>
-          <Heading size="4xl" bold className={`tabular-nums tracking-tight ${amountColor}`}>
-            {amountText}
-          </Heading>
-        </HStack>
-      </Card>
-
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <VStack space="md" className="pb-3">
-          <VStack space="xs">
-            <Text size="xs" className="font-medium text-muted-foreground">
-              {type === 'transfer' ? 'From Wallet' : 'Wallet'}
-            </Text>
-            <WalletPicker
-              selectedId={effectiveAccountId}
-              onSelect={(id) => {
-                setAccountId(id);
-                setError(null);
-              }}
-              autoSelectFirst
-            />
-          </VStack>
-
-          {type === 'transfer' ? (
+        <ScrollView
+          className="flex-1"
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <VStack space="lg" className="pb-4">
             <VStack space="xs">
               <Text size="xs" className="font-medium text-muted-foreground">
-                To Wallet
+                {type === 'transfer' ? 'From Wallet' : 'Wallet'}
               </Text>
               <WalletPicker
-                selectedId={toAccountId}
-                excludeId={effectiveAccountId}
+                selectedId={effectiveAccountId}
                 onSelect={(id) => {
-                  setToAccountId(id);
+                  setAccountId(id);
                   setError(null);
                 }}
+                autoSelectFirst
               />
             </VStack>
-          ) : (
+
+            {type === 'transfer' ? (
+              <VStack space="xs">
+                <Text size="xs" className="font-medium text-muted-foreground">
+                  To Wallet
+                </Text>
+                <WalletPicker
+                  selectedId={toAccountId}
+                  excludeId={effectiveAccountId}
+                  onSelect={(id) => {
+                    setToAccountId(id);
+                    setError(null);
+                  }}
+                />
+              </VStack>
+            ) : (
+              <VStack space="xs">
+                <Text size="xs" className="font-medium text-muted-foreground">
+                  Category
+                </Text>
+                <CategoryGrid
+                  type={type}
+                  selectedId={categoryId}
+                  onSelect={(id) => {
+                    setCategoryId(id);
+                    setError(null);
+                  }}
+                />
+              </VStack>
+            )}
+
             <VStack space="xs">
               <Text size="xs" className="font-medium text-muted-foreground">
-                Category
+                Note
               </Text>
-              <CategoryGrid
-                type={type}
-                selectedId={categoryId}
-                onSelect={(id) => {
-                  setCategoryId(id);
-                  setError(null);
-                }}
-              />
+              <Input className="h-11 rounded-xl bg-card">
+                <InputSlot>
+                  <InputIcon as={IconNote} className="text-muted-foreground" />
+                </InputSlot>
+                <InputField
+                  value={note}
+                  onChangeText={setNote}
+                  onFocus={() => setShowNumpad(false)}
+                  placeholder="Add a note (optional)"
+                  returnKeyType="done"
+                />
+              </Input>
             </VStack>
-          )}
+          </VStack>
+        </ScrollView>
 
-          <FormControl isInvalid={Boolean(error)}>
-            <Input className="h-11 rounded-xl bg-card">
-              <InputSlot>
-                <InputIcon as={IconNote} className="text-muted-foreground" />
-              </InputSlot>
-              <InputField
-                value={note}
-                onChangeText={setNote}
-                placeholder="Add a note (optional)"
-                returnKeyType="done"
-              />
-            </Input>
-            {error ? (
-              <FormControlError>
-                <FormControlErrorIcon as={IconAlertCircle} />
-                <FormControlErrorText>{error}</FormControlErrorText>
-              </FormControlError>
-            ) : null}
-          </FormControl>
-        </VStack>
-      </ScrollView>
-
-      <VStack space="sm" className="pt-1">
-        <Numpad
-          value={amountText}
-          onChange={(next) => {
-            setAmountText(next);
-            if (error) setError(null);
-          }}
-          allowDecimal={settings.currencyDecimals > 0}
-          maxDecimals={settings.currencyDecimals}
-        />
-        <Button
-          size="lg"
-          onPress={handleSave}
-          isDisabled={saving}
-          className="h-12 w-full rounded-xl"
+        <VStack
+          space="sm"
+          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+          className="border-t border-border bg-background pt-3"
         >
-          {saving ? <ButtonSpinner /> : null}
-          <ButtonText>{saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Save'}</ButtonText>
-        </Button>
-      </VStack>
+          {error ? (
+            <HStack space="xs" className="items-center px-1">
+              <Icon as={IconAlertCircle} size="xs" className="text-destructive" />
+              <Text size="xs" className="flex-1 text-destructive">
+                {error}
+              </Text>
+            </HStack>
+          ) : null}
+
+          {showNumpad ? (
+            <Animated.View
+              entering={FadeInDown.duration(180)}
+              exiting={FadeOutDown.duration(140)}
+            >
+              <Numpad
+                value={amountText}
+                onChange={(next) => {
+                  setAmountText(next);
+                  if (error) setError(null);
+                }}
+                allowDecimal={settings.currencyDecimals > 0}
+                maxDecimals={settings.currencyDecimals}
+              />
+            </Animated.View>
+          ) : null}
+
+          <Button
+            size="lg"
+            onPress={handleSave}
+            isDisabled={saving}
+            className="h-12 w-full rounded-xl"
+          >
+            {saving ? <ButtonSpinner /> : null}
+            <ButtonText>{saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Save'}</ButtonText>
+          </Button>
+        </VStack>
+      </KeyboardAvoidingView>
 
       <AlertDialog isOpen={showDeleteDialog} onClose={() => setShowDeleteDialog(false)}>
         <AlertDialogBackdrop />

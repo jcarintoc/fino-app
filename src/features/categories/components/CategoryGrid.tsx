@@ -1,14 +1,14 @@
-import React from 'react';
+import React from "react";
 
-import { Box } from '@/components/ui/box';
-import { Icon } from '@/components/ui/icon';
-import { Pressable } from '@/components/ui/pressable';
-import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
-import { getIconComponent } from '@/shared/constants/iconMap';
+import { Box } from "@/components/ui/box";
+import { Icon } from "@/components/ui/icon";
+import { Pressable } from "@/components/ui/pressable";
+import { Text } from "@/components/ui/text";
+import { VStack } from "@/components/ui/vstack";
+import { getIconComponent } from "@/shared/constants/iconMap";
 
-import { useCategories } from '../hooks/useCategories';
-import type { CategoryType } from '../types/category.types';
+import { useCategories } from "../hooks/useCategories";
+import type { CategoryType } from "../types/category.types";
 
 interface CategoryGridProps {
   type: CategoryType;
@@ -16,7 +16,11 @@ interface CategoryGridProps {
   onSelect: (categoryId: string) => void;
 }
 
-export function CategoryGrid({ type, selectedId, onSelect }: CategoryGridProps) {
+export function CategoryGrid({
+  type,
+  selectedId,
+  onSelect,
+}: CategoryGridProps) {
   const { categories } = useCategories({ type });
 
   return (
@@ -29,22 +33,24 @@ export function CategoryGrid({ type, selectedId, onSelect }: CategoryGridProps) 
           <Pressable
             key={cat.id}
             onPress={() => onSelect(cat.id)}
-            className={`w-[31.5%] items-center rounded-2xl border px-2 py-2.5 data-[active=true]:opacity-80 ${
+            className={`w-[31.5%] rounded-2xl border p-3 data-[active=true]:opacity-80 ${
               isSelected
-                ? 'border-primary bg-primary/10'
-                : 'border-border bg-card'
+                ? "border-primary bg-primary/10"
+                : "border-border bg-card"
             }`}
           >
-            <VStack space="xs" className="items-center">
+            <VStack space="xs" className="items-start">
               <Box
-                className={`h-9 w-9 items-center justify-center rounded-full ${
-                  isSelected ? 'bg-primary/15' : 'bg-muted'
+                className={`h-8 w-8 items-center justify-center rounded-full ${
+                  isSelected ? "bg-primary/15" : "bg-muted"
                 }`}
               >
                 <Icon
                   as={IconComp}
-                  size="lg"
-                  className={isSelected ? 'text-primary' : 'text-muted-foreground'}
+                  size="sm"
+                  className={
+                    isSelected ? "text-primary" : "text-muted-foreground"
+                  }
                 />
               </Box>
               <Text
@@ -53,8 +59,8 @@ export function CategoryGrid({ type, selectedId, onSelect }: CategoryGridProps) 
                 numberOfLines={1}
                 className={`text-center ${
                   isSelected
-                    ? 'font-semibold text-primary'
-                    : 'font-medium text-foreground'
+                    ? "font-semibold text-primary"
+                    : "font-medium text-foreground"
                 }`}
               >
                 {cat.name}
