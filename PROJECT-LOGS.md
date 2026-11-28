@@ -47,3 +47,8 @@ Persistent agent and project memory linked from `[[BRAIN]]`.
 - **asked:** Refactor UI styles from hardcoded emerald/hex colors and gradients to shadcn-style `@theme inline` NativeWind semantic tokens using black & white, with Google Sans typography
 - **decided:** Defined monochrome light/dark tokens in `src/global.css` (`@layer theme` + `@theme inline`), mapped `.font-normal`/`.font-medium`/`.font-semibold`/`.font-bold` to `@expo-google-fonts/google-sans` faces, replaced `RNSwitch` with a semantic-token `Switch`, removed SVG gradient from `DailySummaryHeader`, and removed unused color swatch pickers while preserving `DEFAULT_ENTITY_COLOR` for SQLite compatibility
 - **shipped:** Refactored `src/global.css`, `src/components/ui/*`, `(tabs)/_layout.tsx`, `DailySummaryHeader`, `TransactionRow`, `TransactionsFeedScreen`, `SettingsScreen`, `WalletFormScreen`, `CategoryManager`, and `iconMap.ts`; deleted unused `src/constants/theme.ts` and `src/hooks/use-*` template files; updated `DESIGN.md`
+
+### 2026-11-28 — Phase 2.1 (Adjustable Date & Time on Entries)
+- **asked:** Plan Phase 2 Quality of Life features and execute Phase 2.1 using the native OS date dialog
+- **decided:** Added `applyDatePreset`, `mergeDatePart`, `mergeTimePart`, and `getOffsetDateKey` in `src/shared/utils/date.ts`; wired `Today`/`Yesterday` quick pills and `@expo/ui/community/datetime-picker` native date/time dialogs into `TransactionForm.tsx`
+- **shipped:** Saved [phase-2-qol-plan.md](docs/ignored-files/specs/phase-2-qol-plan.md), verified `npx expo lint` (0 errors) and `npx tsc --noEmit` (0 errors)

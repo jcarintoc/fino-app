@@ -1,14 +1,17 @@
+import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import {
   IconAlertCircle,
   IconCalculator,
+  IconCalendar,
   IconCheck,
+  IconClock,
   IconNote,
   IconTrash,
   IconX,
 } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, useColorScheme } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -36,6 +39,7 @@ import { useWallets } from '@/features/wallets/hooks/useWallets';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { normalizeCurrencyCode } from '@/shared/utils/currency';
+import { formatTime, getDayLabel, toLocalDateKey } from '@/shared/utils/date';
 import {
   convertBetweenCurrencies,
   formatMoney,
@@ -73,6 +77,7 @@ function validateInput(input: TransactionInput): string | null {
 
 export function TransactionForm({ transactionId }: TransactionFormProps) {
   const isEditing = Boolean(transactionId);
+  const isDark = useColorScheme() === 'dark';
   const { settings } = useSettings();
   const { wallets } = useWallets({ includeArchived: isEditing });
   const insets = useSafeAreaInsets();
@@ -82,6 +87,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
   const [toAmountText, setToAmountText] = useState('');
   const [toAmountEdited, setToAmountEdited] = useState(false);
   const [showNumpad, setShowNumpad] = useState(false);
+  const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
   const effectiveAccountId = accountId ?? (isEditing ? null : settings.lastAccountId);
   const [toAccountId, setToAccountId] = useState<string | null>(null);
@@ -437,6 +443,137 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
                   returnKeyType="done"
                 />
               </Input>
+            </VStack>
+
+            <VStack space="sm">
+              <Text size="xs" className="font-medium text-muted-foreground">
+                Date & Time
+              </Text>
+
+              <HStack space="xs">
+                {(
+                  [
+                    { label: 'Today', offset: 0 },
+                    { label: 'Yesterday', offset: -1 },
+                  ] as const
+                ).map((preset) => {
+                  const target = new Date();
+                  target.setDate(target.getDate() + preset.offset);
+                  const active =
+                    toLocalDateKey(transactedAt) === toLocalDateKey(target.toISOString());
+
+                  return (
+                    <Pressable
+                      key={preset.label}
+                      onPress={() => {
+                        setShowNumpad(false);
+                        setTransactedAt((prev) => {
+                          const cur = new Date(prev);
+                          const next = new Date();
+                          next.setDate(next.getDate() + preset.offset);
+                          next.setHours(cur.getHours(), cur.getMinutes(), 0, 0);
+                          return next.toISOString();
+                        });
+                      }}
+                      className={`rounded-xl border px-3.5 py-2 ${
+                        active
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border bg-card'
+                      }`}
+                    >
+                      <Text
+                        size="xs"
+                        bold={active}
+                        className={active ? 'text-primary' : 'text-foreground'}
+                      >
+                        {preset.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </HStack>
+
+              <HStack space="sm">
+                {(
+                  [
+                    {
+                      mode: 'date' as const,
+                      label: 'Date',
+                      icon: IconCalendar,
+                      value: getDayLabel(toLocalDateKey(transactedAt)),
+                    },
+                    {
+                      mode: 'time' as const,
+                      label: 'Time',
+                      icon: IconClock,
+                      value: formatTime(transactedAt),
+                    },
+                  ] as const
+                ).map((item) => (
+                  <Pressable
+                    key={item.mode}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setShowNumpad(false);
+                      setPickerMode((prev) => (prev === item.mode ? null : item.mode));
+                    }}
+                    className="flex-1 flex-row items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5 data-[active=true]:bg-muted"
+                  >
+                    <HStack space="xs" className="items-center">
+                      <Icon as={item.icon} size="sm" className="text-muted-foreground" />
+                      <Text size="xs" className="font-medium text-foreground">
+                        {item.value}
+                      </Text>
+                    </HStack>
+                    <Text size="2xs" className="text-muted-foreground">
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </HStack>
+
+              {pickerMode !== null ? (
+                <Box className="mt-1">
+                  <DateTimePicker
+                    value={new Date(transactedAt)}
+                    mode={pickerMode}
+                    presentation={Platform.OS === 'android' ? 'dialog' : 'inline'}
+                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                    themeVariant={isDark ? 'dark' : 'light'}
+                    onValueChange={(_, picked) => {
+                      if (Platform.OS === 'android') {
+                        setPickerMode(null);
+                      }
+                      if (picked) {
+                        setTransactedAt((prev) => {
+                          const next = new Date(prev);
+                          if (pickerMode === 'date') {
+                            next.setFullYear(
+                              picked.getFullYear(),
+                              picked.getMonth(),
+                              picked.getDate(),
+                            );
+                          } else {
+                            next.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
+                          }
+                          return next.toISOString();
+                        });
+                      }
+                    }}
+                    onDismiss={() => setPickerMode(null)}
+                  />
+                  {Platform.OS === 'ios' ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => setPickerMode(null)}
+                      className="mt-1 self-end rounded-lg"
+                    >
+                      <ButtonText>Done</ButtonText>
+                    </Button>
+                  ) : null}
+                </Box>
+              ) : null}
             </VStack>
           </VStack>
         </ScrollView>

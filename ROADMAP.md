@@ -4,7 +4,10 @@ Project status board linked from `[[BRAIN]]`.
 
 ## Backlog
 
-- [[Phase 2 — Search, Filters, CSV Export & Biometric Lock]]
+- [[Phase 2.2 — Search & Multi-Criteria Filtering]]
+- [[Phase 2.3 — CSV Spreadsheet Export]]
+- [[Phase 2.4 — Quick Templates]]
+- [[Phase 2.5 — Biometric App Lock]]
 
 ## In Progress
 
@@ -18,3 +21,4 @@ Project status board linked from `[[BRAIN]]`.
 - [[Phase 1 Milestone 4 — Quick-Log & Home Feed]]
 - [[Phase 1 Milestone 5 — Monthly Analytics & JSON Backup]]
 - [[Monochrome @theme inline & Google Sans UI Refactor]]
+- [[Phase 2.1 — Adjustable Date & Time on Entries]]
