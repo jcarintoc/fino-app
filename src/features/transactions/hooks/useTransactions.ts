@@ -9,6 +9,7 @@ import { transactionRepo } from '../api/transactionRepo';
 import type {
   DailyTransactionGroup,
   HomeSummary,
+  TransactionFilters,
   TransactionWithDetails,
 } from '../types/transaction.types';
 
@@ -18,19 +19,19 @@ const INITIAL_SUMMARY: HomeSummary = {
   netTotalMinor: 0,
 };
 
-export function useTransactions() {
+export function useTransactions(filters?: TransactionFilters) {
   const [items, setItems] = useState<TransactionWithDetails[]>([]);
   const [summary, setSummary] = useState<HomeSummary>(INITIAL_SUMMARY);
   const { settings } = useSettings();
 
   const reload = useCallback(async () => {
     const [txns, sum] = await Promise.all([
-      transactionRepo.listRecent(),
+      transactionRepo.listFiltered(filters),
       transactionRepo.getSummary(settings),
     ]);
     setItems(txns);
     setSummary(sum);
-  }, [settings]);
+  }, [filters, settings]);
 
   useEffect(() => {
     void Promise.resolve().then(reload);
@@ -76,5 +77,5 @@ export function useTransactions() {
     return Array.from(map.values());
   }, [items, settings]);
 
-  return { groups, summary };
+  return { groups, summary, filteredItems: items };
 }

@@ -1,31 +1,54 @@
-import { IconReceipt } from "@tabler/icons-react-native";
-import { router } from "expo-router";
-import React from "react";
-import { SectionList } from "react-native";
+import { IconReceipt, IconSearch, IconX } from '@tabler/icons-react-native';
+import { router } from 'expo-router';
+import React, { useState } from 'react';
+import { SectionList } from 'react-native';
 
-import { Box } from "@/components/ui/box";
-import { Button, ButtonText } from "@/components/ui/button";
-import { Heading } from "@/components/ui/heading";
-import { HStack } from "@/components/ui/hstack";
-import { Icon } from "@/components/ui/icon";
-import { Text } from "@/components/ui/text";
-import { VStack } from "@/components/ui/vstack";
-import { ScreenContainer } from "@/shared/components/ScreenContainer";
-import { useSettings } from "@/shared/hooks/useSettings";
-import { formatMoney } from "@/shared/utils/money";
+import { Box } from '@/components/ui/box';
+import { Button, ButtonText } from '@/components/ui/button';
+import { Heading } from '@/components/ui/heading';
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
+import { ScreenContainer } from '@/shared/components/ScreenContainer';
+import { useSettings } from '@/shared/hooks/useSettings';
+import { formatMoney } from '@/shared/utils/money';
 
-import { DailySummaryHeader } from "../components/DailySummaryHeader";
-import { TransactionRow } from "../components/TransactionRow";
-import { useTransactions } from "../hooks/useTransactions";
+import { DailySummaryHeader } from '../components/DailySummaryHeader';
+import { TransactionCommandModal } from '../components/TransactionCommandModal';
+import { TransactionRow } from '../components/TransactionRow';
+import { useTransactions } from '../hooks/useTransactions';
+import type { TransactionFilters } from '../types/transaction.types';
+
+const DEFAULT_FILTERS: TransactionFilters = {
+  query: '',
+  type: 'all',
+  accountId: null,
+  categoryId: null,
+  datePreset: 'all',
+};
 
 export function TransactionsFeedScreen() {
-  const { groups, summary } = useTransactions();
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [filters, setFilters] = useState<TransactionFilters>(DEFAULT_FILTERS);
+
+  const hasActiveFilters =
+    filters.query.trim().length > 0 ||
+    filters.type !== 'all' ||
+    filters.accountId !== null ||
+    filters.categoryId !== null ||
+    filters.datePreset !== 'all';
+
+  const { groups, summary, filteredItems } = useTransactions(
+    commandOpen || hasActiveFilters ? filters : undefined,
+  );
   const { settings, updateSetting } = useSettings();
 
-  const todayLabel = new Date().toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
+  const todayLabel = new Date().toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
   });
 
   const sections = groups.map((g) => ({
@@ -40,6 +63,7 @@ export function TransactionsFeedScreen() {
         sections={sections}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 104, gap: 26 }}
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
@@ -48,11 +72,29 @@ export function TransactionsFeedScreen() {
               <Heading size="2xl" bold className="text-foreground">
                 Fino
               </Heading>
-              <Box className="rounded-full border border-border bg-card px-3 py-1">
-                <Text size="xs" className="font-medium text-muted-foreground">
-                  {todayLabel}
-                </Text>
-              </Box>
+              <HStack space="xs" className="items-center">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Search and filter"
+                  onPress={() => setCommandOpen(true)}
+                  className={`h-8 w-8 items-center justify-center rounded-full border ${
+                    hasActiveFilters
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border bg-card'
+                  }`}
+                >
+                  <Icon
+                    as={IconSearch}
+                    size="sm"
+                    className={hasActiveFilters ? 'text-primary' : 'text-muted-foreground'}
+                  />
+                </Pressable>
+                <Box className="rounded-full border border-border bg-card px-3 py-1">
+                  <Text size="xs" className="font-medium text-muted-foreground">
+                    {todayLabel}
+                  </Text>
+                </Box>
+              </HStack>
             </HStack>
 
             <DailySummaryHeader
@@ -60,12 +102,30 @@ export function TransactionsFeedScreen() {
               settings={settings}
               hideBalances={settings.hideBalances}
               onToggleHide={() =>
-                updateSetting(
-                  "hide_balances",
-                  settings.hideBalances ? "0" : "1",
-                )
+                updateSetting('hide_balances', settings.hideBalances ? '0' : '1')
               }
             />
+
+            {hasActiveFilters ? (
+              <HStack className="items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2">
+                <Pressable onPress={() => setCommandOpen(true)} className="flex-1">
+                  <Text size="xs" className="font-medium text-foreground">
+                    Filtered · {filteredItems.length}{' '}
+                    {filteredItems.length === 1 ? 'entry' : 'entries'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setFilters(DEFAULT_FILTERS)}
+                  accessibilityLabel="Clear filters"
+                  className="flex-row items-center gap-1 rounded-lg bg-muted px-2 py-1"
+                >
+                  <Icon as={IconX} size="xs" className="text-muted-foreground" />
+                  <Text size="2xs" className="font-medium text-foreground">
+                    Clear
+                  </Text>
+                </Pressable>
+              </HStack>
+            ) : null}
           </VStack>
         }
         renderSectionHeader={({ section }) => (
@@ -80,12 +140,7 @@ export function TransactionsFeedScreen() {
             {section.expenseTotalMinor > 0 ? (
               <Box className="rounded-full bg-muted px-2.5 py-0.5">
                 <Text size="xs" className="font-medium text-muted-foreground">
-                  -
-                  {formatMoney(
-                    section.expenseTotalMinor,
-                    settings.currencySymbol,
-                    settings.currencyDecimals,
-                  )}
+                  -{formatMoney(section.expenseTotalMinor, settings.currencySymbol, settings.currencyDecimals)}
                 </Text>
               </Box>
             ) : null}
@@ -104,26 +159,53 @@ export function TransactionsFeedScreen() {
             className="mt-6 items-center rounded-3xl border border-border bg-card px-6 py-8"
           >
             <Box className="h-12 w-12 items-center justify-center rounded-2xl bg-muted">
-              <Icon as={IconReceipt} size="xl" className="text-primary" />
+              <Icon
+                as={hasActiveFilters ? IconSearch : IconReceipt}
+                size="xl"
+                className="text-primary"
+              />
             </Box>
             <VStack space="xs" className="items-center">
               <Heading size="md" className="text-foreground">
-                No entries yet
+                {hasActiveFilters ? 'No matching entries' : 'No entries yet'}
               </Heading>
               <Text size="sm" className="text-center text-muted-foreground">
-                Tap the + button below to record your first expense, income, or
-                transfer.
+                {hasActiveFilters
+                  ? 'Try adjusting your search or clearing the active filters.'
+                  : 'Tap the + button below to record your first expense, income, or transfer.'}
               </Text>
             </VStack>
-            <Button
-              size="lg"
-              onPress={() => router.push("/transaction/new")}
-              className="mt-1 rounded-full px-6"
-            >
-              <ButtonText>Log Entry</ButtonText>
-            </Button>
+            {hasActiveFilters ? (
+              <Button
+                size="lg"
+                variant="outline"
+                onPress={() => setFilters(DEFAULT_FILTERS)}
+                className="mt-1 rounded-full px-6"
+              >
+                <ButtonText>Reset Filters</ButtonText>
+              </Button>
+            ) : (
+              <Button
+                size="lg"
+                onPress={() => router.push('/transaction/new')}
+                className="mt-1 rounded-full px-6"
+              >
+                <ButtonText>Log Entry</ButtonText>
+              </Button>
+            )}
           </VStack>
         }
+      />
+
+      <TransactionCommandModal
+        isOpen={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        filters={filters}
+        onChange={setFilters}
+        onReset={() => setFilters(DEFAULT_FILTERS)}
+        hasActiveFilters={hasActiveFilters}
+        items={filteredItems}
+        settings={settings}
       />
     </ScreenContainer>
   );

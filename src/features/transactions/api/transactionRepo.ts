@@ -9,6 +9,7 @@ import { convertBetweenCurrencies } from '@/shared/utils/money';
 import type {
   HomeSummary,
   Transaction,
+  TransactionFilters,
   TransactionInput,
   TransactionType,
   TransactionWithDetails,
@@ -84,11 +85,58 @@ LEFT JOIN categories c ON c.id = t.category_id
 `;
 
 export const transactionRepo = {
-  async listRecent(limit = 200): Promise<TransactionWithDetails[]> {
+  async listFiltered(
+    filters?: Partial<TransactionFilters>,
+    limit = 500,
+  ): Promise<TransactionWithDetails[]> {
     const db = await getDb();
+    const clauses: string[] = [];
+    const params: (string | number)[] = [];
+
+    const query = filters?.query?.trim().toLowerCase();
+    if (query) {
+      const pattern = `%${query}%`;
+      clauses.push(
+        "(LOWER(COALESCE(t.note, '')) LIKE ? OR LOWER(COALESCE(c.name, '')) LIKE ? OR LOWER(a.name) LIKE ? OR LOWER(COALESCE(ta.name, '')) LIKE ?)",
+      );
+      params.push(pattern, pattern, pattern, pattern);
+    }
+
+    if (filters?.type && filters.type !== 'all') {
+      clauses.push('t.type = ?');
+      params.push(filters.type);
+    }
+
+    if (filters?.accountId) {
+      clauses.push('(t.account_id = ? OR t.to_account_id = ?)');
+      params.push(filters.accountId, filters.accountId);
+    }
+
+    if (filters?.categoryId) {
+      clauses.push('t.category_id = ?');
+      params.push(filters.categoryId);
+    }
+
+    if (filters?.datePreset && filters.datePreset !== 'all') {
+      const now = new Date();
+      let bounds: { startIso: string; endIso: string };
+      if (filters.datePreset === 'today') {
+        bounds = getTodayBounds();
+      } else if (filters.datePreset === 'week') {
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+        bounds = { startIso: start.toISOString(), endIso: end.toISOString() };
+      } else {
+        bounds = getMonthBounds(now.getFullYear(), now.getMonth());
+      }
+      clauses.push('t.transacted_at >= ? AND t.transacted_at < ?');
+      params.push(bounds.startIso, bounds.endIso);
+    }
+
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await db.getAllAsync<TransactionDetailRow>(
-      `${DETAIL_SELECT} ORDER BY t.transacted_at DESC, t.created_at DESC LIMIT ?;`,
-      limit,
+      `${DETAIL_SELECT} ${where} ORDER BY t.transacted_at DESC, t.created_at DESC LIMIT ?;`,
+      [...params, limit],
     );
     return rows.map(mapDetailRow);
   },

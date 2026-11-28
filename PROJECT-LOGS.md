@@ -52,3 +52,8 @@ Persistent agent and project memory linked from `[[BRAIN]]`.
 - **asked:** Plan Phase 2 Quality of Life features and execute Phase 2.1 using the native OS date dialog
 - **decided:** Added `applyDatePreset`, `mergeDatePart`, `mergeTimePart`, and `getOffsetDateKey` in `src/shared/utils/date.ts`; wired `Today`/`Yesterday` quick pills and `@expo/ui/community/datetime-picker` native date/time dialogs into `TransactionForm.tsx`
 - **shipped:** Saved [phase-2-qol-plan.md](docs/ignored-files/specs/phase-2-qol-plan.md), verified `npx expo lint` (0 errors) and `npx tsc --noEmit` (0 errors)
+
+### 2026-11-28 — Phase 2.2 (Search & Multi-Criteria Filtering)
+- **asked:** Implement Phase 2.2 of the Phase 2 Quality of Life plan
+- **decided:** Added `TransactionFilters` and parameterized `listFiltered` SQL query in `transactionRepo.ts`, updated `useTransactions` to return `filteredItems`, created `CategoryFilterPicker.tsx` and `TransactionFilterBar.tsx`, and wired search toggle + filtered empty state into `TransactionsFeedScreen.tsx`
+- **shipped:** Verified `npx expo lint` (0 errors) and `npx tsc --noEmit` (0 errors); updated [phase-2-qol-plan.md](docs/ignored-files/specs/phase-2-qol-plan.md) and [ROADMAP.md](ROADMAP.md)

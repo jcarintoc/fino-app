@@ -49,3 +49,13 @@ export interface HomeSummary {
   monthExpenseMinor: number;
   netTotalMinor: number;
 }
+
+export type DateFilterPreset = 'all' | 'today' | 'week' | 'month';
+
+export interface TransactionFilters {
+  query: string;
+  type: TransactionType | 'all';
+  accountId: string | null;
+  categoryId: string | null;
+  datePreset: DateFilterPreset;
+}
