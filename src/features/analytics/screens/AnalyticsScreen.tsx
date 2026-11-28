@@ -9,10 +9,10 @@ import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { DualMoneyText } from '@/shared/components/DualMoneyText';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { formatTime, getDayLabel, toLocalDateKey } from '@/shared/utils/date';
-import { formatMoney } from '@/shared/utils/money';
 
 import { CategoryProgressBar } from '../components/CategoryProgressBar';
 import { useMonthlyAnalytics } from '../hooks/useMonthlyAnalytics';
@@ -73,15 +73,15 @@ export function AnalyticsScreen() {
           >
             Monthly Total Spend
           </Text>
-          <Heading size="3xl" bold className="tabular-nums text-foreground">
-            {settings.hideBalances
-              ? '••••••'
-              : formatMoney(
-                  breakdown.totalExpenseMinor,
-                  settings.currencySymbol,
-                  settings.currencyDecimals,
-                )}
-          </Heading>
+          <DualMoneyText
+            amountMinor={breakdown.totalExpenseMinor}
+            currencySymbol={settings.currencySymbol}
+            currencyDecimals={settings.currencyDecimals}
+            settings={settings}
+            hideBalances={settings.hideBalances}
+            align="left"
+            primarySize="3xl"
+          />
         </VStack>
       </Card>
 
@@ -97,8 +97,7 @@ export function AnalyticsScreen() {
             <CategoryProgressBar
               key={cat.categoryId}
               item={cat}
-              currencySymbol={settings.currencySymbol}
-              currencyDecimals={settings.currencyDecimals}
+              settings={settings}
               selected={cat.categoryId === selectedCategoryId}
               onPress={() => toggleCategory(cat.categoryId)}
             />
@@ -136,9 +135,15 @@ export function AnalyticsScreen() {
                     {txn.note ? ` · ${txn.accountName}` : ''}
                   </Text>
                 </VStack>
-                <Text size="sm" bold className="tabular-nums text-foreground">
-                  -{formatMoney(txn.amountMinor, settings.currencySymbol, settings.currencyDecimals)}
-                </Text>
+                <DualMoneyText
+                  amountMinor={txn.amountMinor}
+                  currencySymbol={txn.accountCurrencyCode}
+                  currencyDecimals={txn.accountCurrencyDecimals}
+                  settings={settings}
+                  type="expense"
+                  align="right"
+                  primarySize="sm"
+                />
               </HStack>
             </Pressable>
           ))}

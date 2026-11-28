@@ -7,23 +7,23 @@ import { Icon } from "@/components/ui/icon";
 import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
+import { DualMoneyText } from "@/shared/components/DualMoneyText";
 import { getIconComponent } from "@/shared/constants/iconMap";
+import type { AppSettings } from "@/shared/hooks/useSettings";
 import { formatTime } from "@/shared/utils/date";
-import { formatSignedMoney } from "@/shared/utils/money";
+import { formatMoney } from "@/shared/utils/money";
 
 import type { TransactionWithDetails } from "../types/transaction.types";
 
 interface TransactionRowProps {
   transaction: TransactionWithDetails;
-  currencySymbol: string;
-  currencyDecimals: number;
+  settings: AppSettings;
   onPress: () => void;
 }
 
 export function TransactionRow({
   transaction,
-  currencySymbol,
-  currencyDecimals,
+  settings,
   onPress,
 }: TransactionRowProps) {
   const isTransfer = transaction.type === "transfer";
@@ -84,14 +84,39 @@ export function TransactionRow({
           </VStack>
         </HStack>
 
-        <Text size="sm" bold className={`tabular-nums ${amountColor}`}>
-          {formatSignedMoney(
-            transaction.amountMinor,
-            transaction.type,
-            currencySymbol,
-            currencyDecimals,
-          )}
-        </Text>
+        {isTransfer &&
+        transaction.toAmountMinor !== null &&
+        transaction.toAmountMinor !== undefined &&
+        transaction.toAccountCurrencyCode ? (
+          <VStack className="items-end">
+            <Text size="sm" bold className={`tabular-nums ${amountColor}`}>
+              {formatMoney(
+                transaction.amountMinor,
+                transaction.accountCurrencyCode,
+                transaction.accountCurrencyDecimals,
+              )}
+            </Text>
+            <Text size="2xs" className="tabular-nums text-muted-foreground">
+              →{" "}
+              {formatMoney(
+                transaction.toAmountMinor,
+                transaction.toAccountCurrencyCode,
+                transaction.toAccountCurrencyDecimals ?? 2,
+              )}
+            </Text>
+          </VStack>
+        ) : (
+          <DualMoneyText
+            amountMinor={transaction.amountMinor}
+            currencySymbol={transaction.accountCurrencyCode}
+            currencyDecimals={transaction.accountCurrencyDecimals}
+            settings={settings}
+            type={transaction.type}
+            align="right"
+            primarySize="sm"
+            primaryClassName={amountColor}
+          />
+        )}
       </HStack>
     </Pressable>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { dbEvents } from '@/shared/events/dbEvents';
+import { useSettings } from '@/shared/hooks/useSettings';
 
 import {
   analyticsRepo,
@@ -20,9 +21,10 @@ export function useMonthlyAnalytics() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [breakdown, setBreakdown] = useState<MonthlyBreakdown>(EMPTY_BREAKDOWN);
   const [categoryTransactions, setCategoryTransactions] = useState<CategoryTransactionItem[]>([]);
+  const { settings } = useSettings();
 
   const reload = useCallback(async () => {
-    const data = await analyticsRepo.getMonthlyBreakdown(year, monthIndex);
+    const data = await analyticsRepo.getMonthlyBreakdown(year, monthIndex, settings);
     setBreakdown(data);
 
     if (selectedCategoryId && data.categories.some((c) => c.categoryId === selectedCategoryId)) {
@@ -33,7 +35,7 @@ export function useMonthlyAnalytics() {
       setSelectedCategoryId(null);
       setCategoryTransactions([]);
     }
-  }, [year, monthIndex, selectedCategoryId]);
+  }, [year, monthIndex, selectedCategoryId, settings]);
 
   useEffect(() => {
     void Promise.resolve().then(reload);

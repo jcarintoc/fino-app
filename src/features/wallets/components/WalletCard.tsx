@@ -7,23 +7,22 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { DualMoneyText } from '@/shared/components/DualMoneyText';
 import { getIconComponent } from '@/shared/constants/iconMap';
-import { formatMoney } from '@/shared/utils/money';
+import type { AppSettings } from '@/shared/hooks/useSettings';
 
 import type { WalletWithBalance } from '../types/wallet.types';
 
 interface WalletCardProps {
   wallet: WalletWithBalance;
-  currencySymbol: string;
-  currencyDecimals: number;
+  settings: AppSettings;
   hideBalances?: boolean;
   onPress?: () => void;
 }
 
 export function WalletCard({
   wallet,
-  currencySymbol,
-  currencyDecimals,
+  settings,
   hideBalances = false,
   onPress,
 }: WalletCardProps) {
@@ -54,7 +53,7 @@ export function WalletCard({
             </Text>
             <HStack space="xs" className="flex-wrap items-center">
               <Text size="xs" className="capitalize text-muted-foreground">
-                {wallet.type}
+                {wallet.type} · {wallet.currencyCode}
               </Text>
               {!wallet.includeInTotal ? (
                 <Badge variant="secondary">
@@ -70,15 +69,15 @@ export function WalletCard({
           </VStack>
         </HStack>
 
-        <Text size="md" bold className="tabular-nums text-foreground">
-          {hideBalances
-            ? '••••'
-            : formatMoney(
-                wallet.currentBalanceMinor,
-                currencySymbol,
-                currencyDecimals,
-              )}
-        </Text>
+        <DualMoneyText
+          amountMinor={wallet.currentBalanceMinor}
+          currencySymbol={wallet.currencyCode}
+          currencyDecimals={wallet.currencyDecimals}
+          settings={settings}
+          hideBalances={hideBalances}
+          align="right"
+          primarySize="md"
+        />
       </HStack>
     </Pressable>
   );

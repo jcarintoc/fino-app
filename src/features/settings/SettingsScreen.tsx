@@ -1,7 +1,8 @@
+import { IconRefresh } from "@tabler/icons-react-native";
 import React, { useState } from "react";
 
 import { Box } from "@/components/ui/box";
-import { Button, ButtonText } from "@/components/ui/button";
+import { Button, ButtonIcon, ButtonSpinner, ButtonText } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Divider } from "@/components/ui/divider";
 import { Heading } from "@/components/ui/heading";
@@ -15,8 +16,8 @@ import { BackupControls } from "@/features/backup/BackupControls";
 import { CategoryManager } from "@/features/categories/components/CategoryManager";
 import { ScreenContainer } from "@/shared/components/ScreenContainer";
 import { type ThemeMode, useSettings } from "@/shared/hooks/useSettings";
+import { CURRENCY_PRESETS, getDefaultCurrencyDecimals } from "@/shared/utils/currency";
 
-const CURRENCY_PRESETS = ["$", `AED`, "₱", "€", "£", "¥"];
 const THEME_MODES: { key: ThemeMode; label: string }[] = [
   { key: "system", label: "System" },
   { key: "light", label: "Light" },
@@ -24,18 +25,41 @@ const THEME_MODES: { key: ThemeMode; label: string }[] = [
 ];
 
 export function SettingsScreen() {
-  const { settings, updateSetting } = useSettings();
+  const { settings, updateSetting, syncExchangeRate, syncingRate } = useSettings();
   const [customSymbol, setCustomSymbol] = useState("");
+  const [customSecondary, setCustomSecondary] = useState("");
+  const [rateDraft, setRateDraft] = useState<string | null>(null);
+  const rateInput = rateDraft ?? String(settings.exchangeRate);
 
-  async function handleSelectSymbol(symbol: string) {
-    await updateSetting("currency_symbol", symbol);
+  async function applyCurrency(kind: "primary" | "secondary", raw: string) {
+    const symbol = raw.trim();
+    if (!symbol) return;
+    const isPrimary = kind === "primary";
+    await updateSetting(isPrimary ? "currency_symbol" : "secondary_currency_symbol", symbol);
+    await updateSetting(
+      isPrimary ? "currency_decimals" : "secondary_currency_decimals",
+      String(getDefaultCurrencyDecimals(symbol)),
+    );
+    const base = isPrimary ? symbol : settings.currencySymbol;
+    const target = isPrimary ? settings.secondaryCurrencySymbol : symbol;
+    if (target) void syncExchangeRate(base, target);
   }
 
-  async function handleApplyCustom() {
-    const trimmed = customSymbol.trim();
-    if (!trimmed) return;
-    await updateSetting("currency_symbol", trimmed);
-    setCustomSymbol("");
+  async function handleToggleDualCurrency(enabled: boolean) {
+    if (!enabled) {
+      await updateSetting("secondary_currency_symbol", "");
+      return;
+    }
+    const fallback = settings.currencySymbol === "AED" ? "₱" : "AED";
+    await applyCurrency("secondary", fallback);
+  }
+
+  async function handleSaveManualRate() {
+    const parsed = Number.parseFloat(rateInput.trim());
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    await updateSetting("exchange_rate", String(parsed));
+    await updateSetting("exchange_rate_updated_at", new Date().toISOString());
+    setRateDraft(null);
   }
 
   return (
@@ -52,27 +76,27 @@ export function SettingsScreen() {
 
           <VStack space="sm">
             <Text size="xs" className="font-medium text-muted-foreground">
-              Currency Symbol ({settings.currencySymbol})
+              Primary Currency ({settings.currencySymbol})
             </Text>
             <HStack space="xs" className="flex-wrap">
-              {CURRENCY_PRESETS.map((sym) => {
-                const active = settings.currencySymbol === sym;
+              {CURRENCY_PRESETS.map(({ code, symbol }) => {
+                const active = settings.currencySymbol === symbol || settings.currencySymbol === code;
                 return (
                   <Pressable
-                    key={sym}
-                    onPress={() => handleSelectSymbol(sym)}
+                    key={code}
+                    onPress={() => void applyCurrency("primary", symbol)}
                     className={`rounded-xl border px-3.5 py-2 data-[active=true]:opacity-80 ${
                       active
-                        ? "border-primary bg-primary/10"
+                        ? "border-primary bg-accent"
                         : "border-border bg-background"
                     }`}
                   >
                     <Text
                       size="sm"
                       bold
-                      className={active ? "text-primary" : "text-foreground"}
+                      className="text-foreground"
                     >
-                      {sym}
+                      {symbol}
                     </Text>
                   </Pressable>
                 );
@@ -90,13 +114,139 @@ export function SettingsScreen() {
               </Input>
               <Button
                 size="default"
-                onPress={handleApplyCustom}
+                onPress={() => {
+                  void applyCurrency("primary", customSymbol);
+                  setCustomSymbol("");
+                }}
                 isDisabled={!customSymbol.trim()}
                 className="h-10 rounded-xl"
               >
                 <ButtonText>Apply</ButtonText>
               </Button>
             </HStack>
+          </VStack>
+
+          <Divider />
+
+          <VStack space="sm">
+            <HStack space="md" className="items-center justify-between">
+              <VStack className="flex-1">
+                <Text size="sm" className="font-medium text-foreground">
+                  Dual Currency Display
+                </Text>
+                <Text size="xs" className="text-muted-foreground">
+                  Show converted amounts across all screens
+                </Text>
+              </VStack>
+              <Switch
+                value={Boolean(settings.secondaryCurrencySymbol)}
+                onValueChange={handleToggleDualCurrency}
+              />
+            </HStack>
+
+            {settings.secondaryCurrencySymbol ? (
+              <VStack space="sm" className="pt-1">
+                <Text size="xs" className="font-medium text-muted-foreground">
+                  Secondary Currency ({settings.secondaryCurrencySymbol})
+                </Text>
+                <HStack space="xs" className="flex-wrap">
+                  {CURRENCY_PRESETS.map(({ code, symbol }) => {
+                    const active =
+                      settings.secondaryCurrencySymbol === symbol ||
+                      settings.secondaryCurrencySymbol === code;
+                    return (
+                      <Pressable
+                        key={code}
+                        onPress={() => void applyCurrency("secondary", symbol)}
+                        className={`rounded-xl border px-3.5 py-2 data-[active=true]:opacity-80 ${
+                          active
+                            ? "border-primary bg-accent"
+                            : "border-border bg-background"
+                        }`}
+                      >
+                        <Text size="sm" bold className="text-foreground">
+                          {symbol}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </HStack>
+
+                <HStack space="sm" className="items-center">
+                  <Input className="h-10 flex-1 rounded-xl bg-background">
+                    <InputField
+                      value={customSecondary}
+                      onChangeText={setCustomSecondary}
+                      placeholder="Custom (e.g. PHP)"
+                      maxLength={6}
+                    />
+                  </Input>
+                  <Button
+                    size="default"
+                    variant="outline"
+                    onPress={() => {
+                      void applyCurrency("secondary", customSecondary);
+                      setCustomSecondary("");
+                    }}
+                    isDisabled={!customSecondary.trim()}
+                    className="h-10 rounded-xl"
+                  >
+                    <ButtonText>Set</ButtonText>
+                  </Button>
+                </HStack>
+
+                <VStack space="xs" className="pt-1">
+                  <HStack className="items-center justify-between">
+                    <Text size="xs" className="font-medium text-muted-foreground">
+                      Rate: 1 {settings.currencySymbol} ={" "}
+                      {settings.exchangeRate.toFixed(2)}{" "}
+                      {settings.secondaryCurrencySymbol}
+                    </Text>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onPress={() => void syncExchangeRate()}
+                      isDisabled={syncingRate}
+                      className="h-8 rounded-lg px-2.5"
+                    >
+                      {syncingRate ? (
+                        <ButtonSpinner />
+                      ) : (
+                        <ButtonIcon as={IconRefresh} />
+                      )}
+                      <ButtonText>
+                        {syncingRate ? "Syncing..." : "Sync Rate"}
+                      </ButtonText>
+                    </Button>
+                  </HStack>
+
+                  <HStack space="sm" className="items-center">
+                    <Input className="h-10 flex-1 rounded-xl bg-background">
+                      <InputField
+                        value={rateInput}
+                        onChangeText={setRateDraft}
+                        keyboardType="decimal-pad"
+                        placeholder="15.80"
+                      />
+                    </Input>
+                    <Button
+                      size="default"
+                      onPress={handleSaveManualRate}
+                      className="h-10 rounded-xl"
+                    >
+                      <ButtonText>Save Rate</ButtonText>
+                    </Button>
+                  </HStack>
+
+                  {settings.exchangeRateUpdatedAt ? (
+                    <Text size="2xs" className="text-muted-foreground">
+                      Last synced:{" "}
+                      {new Date(settings.exchangeRateUpdatedAt).toLocaleString()}
+                    </Text>
+                  ) : null}
+                </VStack>
+              </VStack>
+            ) : null}
           </VStack>
 
           <Divider />

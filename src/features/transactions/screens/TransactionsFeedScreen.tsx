@@ -57,8 +57,7 @@ export function TransactionsFeedScreen() {
 
             <DailySummaryHeader
               summary={summary}
-              currencySymbol={settings.currencySymbol}
-              currencyDecimals={settings.currencyDecimals}
+              settings={settings}
               hideBalances={settings.hideBalances}
               onToggleHide={() =>
                 updateSetting(
@@ -95,8 +94,7 @@ export function TransactionsFeedScreen() {
         renderItem={({ item }) => (
           <TransactionRow
             transaction={item}
-            currencySymbol={settings.currencySymbol}
-            currencyDecimals={settings.currencyDecimals}
+            settings={settings}
             onPress={() => router.push(`/transaction/${item.id}`)}
           />
         )}
@@ -105,7 +103,7 @@ export function TransactionsFeedScreen() {
             space="md"
             className="mt-6 items-center rounded-3xl border border-border bg-card px-6 py-8"
           >
-            <Box className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
+            <Box className="h-12 w-12 items-center justify-center rounded-2xl bg-muted">
               <Icon as={IconReceipt} size="xl" className="text-primary" />
             </Box>
             <VStack space="xs" className="items-center">

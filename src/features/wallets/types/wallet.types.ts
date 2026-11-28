@@ -4,6 +4,8 @@ export interface Wallet {
   id: string;
   name: string;
   type: AccountType;
+  currencyCode: string;
+  currencyDecimals: number;
   initialBalanceMinor: number;
   icon: string;
   color: string;
@@ -20,6 +22,8 @@ export interface WalletWithBalance extends Wallet {
 export interface CreateWalletInput {
   name: string;
   type: AccountType;
+  currencyCode: string;
+  currencyDecimals: number;
   initialBalanceMinor: number;
   icon: string;
   color: string;

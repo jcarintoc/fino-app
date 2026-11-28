@@ -14,6 +14,8 @@ interface AccountRow {
   id: string;
   name: string;
   type: string;
+  currency_code?: string;
+  currency_decimals?: number;
   initial_balance_minor: number;
   icon: string;
   color: string;
@@ -38,6 +40,7 @@ interface TransactionRow {
   id: string;
   type: string;
   amount_minor: number;
+  to_amount_minor?: number | null;
   account_id: string;
   to_account_id: string | null;
   category_id: string | null;
@@ -130,14 +133,27 @@ export const backupService = {
         await db.runAsync('INSERT INTO app_settings (key, value) VALUES (?, ?);', s.key, s.value);
       }
 
+      const defaultCurrency =
+        settings.find((s) => s.key === 'currency_symbol')?.value || '$';
+      const defaultDecimals = Number.parseInt(
+        settings.find((s) => s.key === 'currency_decimals')?.value ?? '2',
+        10,
+      );
+
       for (const a of accounts) {
         await db.runAsync(
           `INSERT INTO accounts (
-            id, name, type, initial_balance_minor, icon, color, include_in_total, is_archived, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            id, name, type, currency_code, currency_decimals, initial_balance_minor, icon, color, include_in_total, is_archived, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           a.id,
           a.name,
           a.type,
+          a.currency_code || defaultCurrency,
+          typeof a.currency_decimals === 'number'
+            ? a.currency_decimals
+            : Number.isNaN(defaultDecimals)
+              ? 2
+              : defaultDecimals,
           a.initial_balance_minor,
           a.icon,
           a.color,
@@ -167,11 +183,12 @@ export const backupService = {
       for (const t of transactions) {
         await db.runAsync(
           `INSERT INTO transactions (
-            id, type, amount_minor, account_id, to_account_id, category_id, note, transacted_at, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            id, type, amount_minor, to_amount_minor, account_id, to_account_id, category_id, note, transacted_at, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           t.id,
           t.type,
           t.amount_minor,
+          t.to_amount_minor ?? null,
           t.account_id,
           t.to_account_id,
           t.category_id,

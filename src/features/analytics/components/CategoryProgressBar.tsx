@@ -7,23 +7,22 @@ import { Pressable } from '@/components/ui/pressable';
 import { Progress, ProgressFilledTrack } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { DualMoneyText } from '@/shared/components/DualMoneyText';
 import { getIconComponent } from '@/shared/constants/iconMap';
-import { formatMoney } from '@/shared/utils/money';
+import type { AppSettings } from '@/shared/hooks/useSettings';
 
 import type { CategoryBreakdownItem } from '../api/analyticsRepo';
 
 interface CategoryProgressBarProps {
   item: CategoryBreakdownItem;
-  currencySymbol: string;
-  currencyDecimals: number;
+  settings: AppSettings;
   selected: boolean;
   onPress: () => void;
 }
 
 export function CategoryProgressBar({
   item,
-  currencySymbol,
-  currencyDecimals,
+  settings,
   selected,
   onPress,
 }: CategoryProgressBarProps) {
@@ -34,7 +33,7 @@ export function CategoryProgressBar({
       onPress={onPress}
       className={`rounded-2xl border p-3.5 data-[active=true]:opacity-85 ${
         selected
-          ? 'border-primary bg-primary/10'
+          ? 'border-primary bg-accent'
           : 'border-border bg-card'
       }`}
     >
@@ -43,13 +42,13 @@ export function CategoryProgressBar({
           <HStack space="sm" className="flex-1 items-center pr-2">
             <Box
               className={`h-8 w-8 items-center justify-center rounded-full ${
-                selected ? 'bg-primary/15' : 'bg-muted'
+                selected ? 'bg-primary' : 'bg-muted'
               }`}
             >
               <Icon
                 as={CategoryIcon}
                 size="sm"
-                className={selected ? 'text-primary' : 'text-foreground'}
+                className={selected ? 'text-primary-foreground' : 'text-foreground'}
               />
             </Box>
             <Text
@@ -64,9 +63,14 @@ export function CategoryProgressBar({
           </HStack>
 
           <VStack className="items-end">
-            <Text size="sm" bold className="tabular-nums text-foreground">
-              {formatMoney(item.totalMinor, currencySymbol, currencyDecimals)}
-            </Text>
+            <DualMoneyText
+              amountMinor={item.totalMinor}
+              currencySymbol={settings.currencySymbol}
+              currencyDecimals={settings.currencyDecimals}
+              settings={settings}
+              align="right"
+              primarySize="sm"
+            />
             <Text size="xs" className="tabular-nums text-muted-foreground">
               {item.percentage}%
             </Text>

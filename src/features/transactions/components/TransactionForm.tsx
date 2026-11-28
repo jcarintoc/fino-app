@@ -8,7 +8,7 @@ import {
 } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -32,9 +32,16 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { CategoryGrid } from '@/features/categories/components/CategoryGrid';
 import { WalletPicker } from '@/features/wallets/components/WalletPicker';
+import { useWallets } from '@/features/wallets/hooks/useWallets';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
-import { parseMoneyToMinor } from '@/shared/utils/money';
+import { normalizeCurrencyCode } from '@/shared/utils/currency';
+import {
+  convertBetweenCurrencies,
+  formatMoney,
+  getCounterpartDisplay,
+  parseMoneyToMinor,
+} from '@/shared/utils/money';
 
 import { transactionRepo } from '../api/transactionRepo';
 import type { TransactionInput, TransactionType } from '../types/transaction.types';
@@ -67,10 +74,13 @@ function validateInput(input: TransactionInput): string | null {
 export function TransactionForm({ transactionId }: TransactionFormProps) {
   const isEditing = Boolean(transactionId);
   const { settings } = useSettings();
+  const { wallets } = useWallets({ includeArchived: isEditing });
   const insets = useSafeAreaInsets();
 
   const [type, setType] = useState<TransactionType>('expense');
   const [amountText, setAmountText] = useState('0');
+  const [toAmountText, setToAmountText] = useState('');
+  const [toAmountEdited, setToAmountEdited] = useState(false);
   const [showNumpad, setShowNumpad] = useState(false);
   const [accountId, setAccountId] = useState<string | null>(null);
   const effectiveAccountId = accountId ?? (isEditing ? null : settings.lastAccountId);
@@ -82,54 +92,80 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
+
+  const fromWallet = wallets.find((w) => w.id === effectiveAccountId) ?? null;
+  const toWallet = wallets.find((w) => w.id === toAccountId) ?? null;
+  const activeCurrencySymbol = fromWallet?.currencyCode ?? settings.currencySymbol;
+  const activeCurrencyDecimals = fromWallet?.currencyDecimals ?? settings.currencyDecimals;
+
+  const isCrossCurrencyTransfer = Boolean(
+    type === 'transfer' &&
+      fromWallet &&
+      toWallet &&
+      normalizeCurrencyCode(fromWallet.currencyCode) !==
+        normalizeCurrencyCode(toWallet.currencyCode),
+  );
 
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const baseHeightRef = useRef<number | null>(null);
-  const currentHeightRef = useRef<number>(0);
-
-  useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-
-    const showSub = Keyboard.addListener(showEvent, (e) => {
-      const baseHeight = baseHeightRef.current;
-      const shrank =
-        baseHeight !== null && baseHeight - currentHeightRef.current > 50;
-      setKeyboardOffset(shrank ? 0 : e.endCoordinates.height);
-      requestAnimationFrame(() => {
-        scrollViewRef.current?.scrollToEnd({ animated: true });
-      });
-    });
-
-    const hideSub = Keyboard.addListener(hideEvent, () => {
-      setKeyboardOffset(0);
-    });
-
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
 
   useEffect(() => {
     if (!transactionId) return;
     transactionRepo.getById(transactionId).then((txn) => {
       if (!txn) return;
       setType(txn.type);
-      setAmountText(String(txn.amountMinor / Math.pow(10, settings.currencyDecimals)));
+      const srcWallet = wallets.find((w) => w.id === txn.accountId);
+      const dstWallet = txn.toAccountId
+        ? wallets.find((w) => w.id === txn.toAccountId)
+        : null;
+      const srcDec = srcWallet?.currencyDecimals ?? settings.currencyDecimals;
+      setAmountText(String(txn.amountMinor / Math.pow(10, srcDec)));
+      if (txn.toAmountMinor !== null && txn.toAmountMinor !== undefined) {
+        const dstDec = dstWallet?.currencyDecimals ?? settings.currencyDecimals;
+        setToAmountText(String(txn.toAmountMinor / Math.pow(10, dstDec)));
+        setToAmountEdited(true);
+      }
       setAccountId(txn.accountId);
       setToAccountId(txn.toAccountId);
       setCategoryId(txn.categoryId);
       setNote(txn.note ?? '');
       setTransactedAt(txn.transactedAt);
     });
-  }, [transactionId, settings.currencyDecimals]);
+  }, [transactionId, settings.currencyDecimals, wallets]);
+
+  const computedToAmountText = (() => {
+    if (!isCrossCurrencyTransfer || !fromWallet || !toWallet) return '';
+    const srcMinor = parseMoneyToMinor(amountText, fromWallet.currencyDecimals) ?? 0;
+    if (srcMinor <= 0) return '';
+    const converted = convertBetweenCurrencies(
+      srcMinor,
+      fromWallet.currencyCode,
+      fromWallet.currencyDecimals,
+      toWallet.currencyCode,
+      toWallet.currencyDecimals,
+      settings,
+    );
+    return converted !== null
+      ? (converted / Math.pow(10, toWallet.currencyDecimals)).toFixed(toWallet.currencyDecimals)
+      : '';
+  })();
+
+  const effectiveToAmountText = toAmountEdited ? toAmountText : computedToAmountText;
 
   async function handleSave() {
+    const parsedToAmount =
+      isCrossCurrencyTransfer && toWallet
+        ? parseMoneyToMinor(effectiveToAmountText, toWallet.currencyDecimals)
+        : null;
+
+    if (isCrossCurrencyTransfer && (!parsedToAmount || parsedToAmount <= 0)) {
+      setError('Enter the received amount in the destination currency.');
+      return;
+    }
+
     const input: TransactionInput = {
       type,
-      amountMinor: parseMoneyToMinor(amountText, settings.currencyDecimals) ?? 0,
+      amountMinor: parseMoneyToMinor(amountText, activeCurrencyDecimals) ?? 0,
+      toAmountMinor: isCrossCurrencyTransfer ? parsedToAmount : null,
       accountId: effectiveAccountId ?? '',
       toAccountId: type === 'transfer' ? toAccountId : null,
       categoryId: type === 'transfer' ? null : categoryId,
@@ -183,19 +219,22 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
     setShowNumpad((prev) => !prev);
   }
 
+  const parsedAmountMinor = parseMoneyToMinor(amountText, activeCurrencyDecimals) ?? 0;
+  const amountCounterpart =
+    parsedAmountMinor > 0
+      ? getCounterpartDisplay(
+          parsedAmountMinor,
+          activeCurrencySymbol,
+          activeCurrencyDecimals,
+          settings,
+        )
+      : null;
+
   return (
-    <ScreenContainer
-      onLayout={(e) => {
-        const h = e.nativeEvent.layout.height;
-        currentHeightRef.current = h;
-        if (baseHeightRef.current === null || h > baseHeightRef.current) {
-          baseHeightRef.current = h;
-        }
-      }}
-    >
-      <Box
+    <ScreenContainer>
+      <KeyboardAvoidingView
         className="flex-1"
-        style={{ paddingBottom: keyboardOffset }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <HStack className="items-center justify-between pb-3">
           <Heading size="lg" bold className="text-foreground">
@@ -261,14 +300,21 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
           }`}
         >
           <HStack className="items-center justify-between">
-            <HStack space="xs" className="items-baseline">
-              <Text size="xl" bold className="text-muted-foreground">
-                {settings.currencySymbol}
-              </Text>
-              <Heading size="4xl" bold className={`tabular-nums tracking-tight ${amountColor}`}>
-                {amountText}
-              </Heading>
-            </HStack>
+            <VStack>
+              <HStack space="xs" className="items-baseline">
+                <Text size="xl" bold className="text-muted-foreground">
+                  {activeCurrencySymbol}
+                </Text>
+                <Heading size="4xl" bold className={`tabular-nums tracking-tight ${amountColor}`}>
+                  {amountText}
+                </Heading>
+              </HStack>
+              {amountCounterpart ? (
+                <Text size="xs" className="mt-0.5 tabular-nums text-muted-foreground">
+                  ≈ {formatMoney(amountCounterpart.minor, amountCounterpart.symbol, amountCounterpart.decimals)}
+                </Text>
+              ) : null}
+            </VStack>
             <HStack
               space="xs"
               className={`items-center rounded-lg px-2.5 py-1.5 ${
@@ -314,18 +360,45 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
             </VStack>
 
             {type === 'transfer' ? (
-              <VStack space="xs">
-                <Text size="xs" className="font-medium text-muted-foreground">
-                  To Wallet
-                </Text>
-                <WalletPicker
-                  selectedId={toAccountId}
-                  excludeId={effectiveAccountId}
-                  onSelect={(id) => {
-                    setToAccountId(id);
-                    setError(null);
-                  }}
-                />
+              <VStack space="md">
+                <VStack space="xs">
+                  <Text size="xs" className="font-medium text-muted-foreground">
+                    To Wallet
+                  </Text>
+                  <WalletPicker
+                    selectedId={toAccountId}
+                    excludeId={effectiveAccountId}
+                    onSelect={(id) => {
+                      setToAccountId(id);
+                      setToAmountEdited(false);
+                      setError(null);
+                    }}
+                  />
+                </VStack>
+
+                {isCrossCurrencyTransfer && toWallet ? (
+                  <VStack space="xs">
+                    <Text size="xs" className="font-medium text-muted-foreground">
+                      Received Amount ({toWallet.currencyCode})
+                    </Text>
+                    <Input className="h-11 rounded-xl bg-card">
+                      <InputField
+                        value={effectiveToAmountText}
+                        onChangeText={(val) => {
+                          setToAmountEdited(true);
+                          setToAmountText(val);
+                          if (error) setError(null);
+                        }}
+                        onFocus={() => setShowNumpad(false)}
+                        keyboardType="decimal-pad"
+                        placeholder="0.00"
+                      />
+                    </Input>
+                    <Text size="2xs" className="text-muted-foreground">
+                      Auto-calculated from synced rate; edit to match exact payout after fees.
+                    </Text>
+                  </VStack>
+                ) : null}
               </VStack>
             ) : (
               <VStack space="xs">
@@ -370,9 +443,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
 
         <VStack
           space="sm"
-          style={{
-            paddingBottom: keyboardOffset > 0 ? 12 : Math.max(insets.bottom, 12),
-          }}
+          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
           className="border-t border-border bg-background pt-3"
         >
           {error ? (
@@ -395,8 +466,8 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
                   setAmountText(next);
                   if (error) setError(null);
                 }}
-                allowDecimal={settings.currencyDecimals > 0}
-                maxDecimals={settings.currencyDecimals}
+                allowDecimal={activeCurrencyDecimals > 0}
+                maxDecimals={activeCurrencyDecimals}
               />
             </Animated.View>
           ) : null}
@@ -411,7 +482,7 @@ export function TransactionForm({ transactionId }: TransactionFormProps) {
             <ButtonText>{saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Save'}</ButtonText>
           </Button>
         </VStack>
-      </Box>
+      </KeyboardAvoidingView>
 
       <AlertDialog isOpen={showDeleteDialog} onClose={() => setShowDeleteDialog(false)}>
         <AlertDialogBackdrop />

@@ -70,6 +70,32 @@ export async function initializeDatabase(): Promise<void> {
       });
     }
 
+    if (currentVersion < 2) {
+      await db.withTransactionAsync(async () => {
+        const symbolRow = await db.getFirstAsync<{ value: string }>(
+          "SELECT value FROM app_settings WHERE key = 'currency_symbol';",
+        );
+        const decimalsRow = await db.getFirstAsync<{ value: string }>(
+          "SELECT value FROM app_settings WHERE key = 'currency_decimals';",
+        );
+        const defaultCurrency = symbolRow?.value?.trim() || '$';
+        const parsedDecimals = Number.parseInt(decimalsRow?.value ?? '2', 10);
+        const defaultDecimals = Number.isNaN(parsedDecimals) ? 2 : parsedDecimals;
+
+        await db.execAsync(`
+          ALTER TABLE accounts ADD COLUMN currency_code TEXT NOT NULL DEFAULT '$';
+          ALTER TABLE accounts ADD COLUMN currency_decimals INTEGER NOT NULL DEFAULT 2;
+          ALTER TABLE transactions ADD COLUMN to_amount_minor INTEGER NULL;
+        `);
+        await db.runAsync(
+          'UPDATE accounts SET currency_code = ?, currency_decimals = ?;',
+          defaultCurrency,
+          defaultDecimals,
+        );
+        await db.execAsync('PRAGMA user_version = 2;');
+      });
+    }
+
     await seedDatabase(db);
   })();
 

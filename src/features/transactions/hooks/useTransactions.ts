@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { dbEvents } from '@/shared/events/dbEvents';
+import { useSettings } from '@/shared/hooks/useSettings';
 import { getDayLabel, toLocalDateKey } from '@/shared/utils/date';
+import { convertBetweenCurrencies } from '@/shared/utils/money';
 
 import { transactionRepo } from '../api/transactionRepo';
 import type {
@@ -19,15 +21,16 @@ const INITIAL_SUMMARY: HomeSummary = {
 export function useTransactions() {
   const [items, setItems] = useState<TransactionWithDetails[]>([]);
   const [summary, setSummary] = useState<HomeSummary>(INITIAL_SUMMARY);
+  const { settings } = useSettings();
 
   const reload = useCallback(async () => {
     const [txns, sum] = await Promise.all([
       transactionRepo.listRecent(),
-      transactionRepo.getSummary(),
+      transactionRepo.getSummary(settings),
     ]);
     setItems(txns);
     setSummary(sum);
-  }, []);
+  }, [settings]);
 
   useEffect(() => {
     void Promise.resolve().then(reload);
@@ -58,12 +61,20 @@ export function useTransactions() {
       }
       group.items.push(txn);
       if (txn.type === 'expense') {
-        group.expenseTotalMinor += txn.amountMinor;
+        const converted = convertBetweenCurrencies(
+          txn.amountMinor,
+          txn.accountCurrencyCode,
+          txn.accountCurrencyDecimals,
+          settings.currencySymbol,
+          settings.currencyDecimals,
+          settings,
+        );
+        group.expenseTotalMinor += converted ?? txn.amountMinor;
       }
     }
 
     return Array.from(map.values());
-  }, [items]);
+  }, [items, settings]);
 
   return { groups, summary };
 }

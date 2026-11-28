@@ -4,6 +4,7 @@ export interface Transaction {
   id: string;
   type: TransactionType;
   amountMinor: number;
+  toAmountMinor: number | null;
   accountId: string;
   toAccountId: string | null;
   categoryId: string | null;
@@ -15,7 +16,11 @@ export interface Transaction {
 
 export interface TransactionWithDetails extends Transaction {
   accountName: string;
+  accountCurrencyCode: string;
+  accountCurrencyDecimals: number;
   toAccountName: string | null;
+  toAccountCurrencyCode: string | null;
+  toAccountCurrencyDecimals: number | null;
   categoryName: string | null;
   categoryIcon: string | null;
   categoryColor: string | null;
@@ -31,6 +36,7 @@ export interface DailyTransactionGroup {
 export interface TransactionInput {
   type: TransactionType;
   amountMinor: number;
+  toAmountMinor?: number | null;
   accountId: string;
   toAccountId: string | null;
   categoryId: string | null;

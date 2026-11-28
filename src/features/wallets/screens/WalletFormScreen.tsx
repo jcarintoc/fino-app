@@ -20,6 +20,7 @@ import { VStack } from '@/components/ui/vstack';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { DEFAULT_ENTITY_COLOR, ICON_MAP, type IconKey } from '@/shared/constants/iconMap';
 import { useSettings } from '@/shared/hooks/useSettings';
+import { CURRENCY_PRESETS, getDefaultCurrencyDecimals } from '@/shared/utils/currency';
 import { parseMoneyToMinor } from '@/shared/utils/money';
 
 import { walletRepo } from '../api/walletRepo';
@@ -41,12 +42,15 @@ const WALLET_ICONS: IconKey[] = ['cash', 'bank', 'card', 'wallet', 'piggy', 'hom
 
 export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
   const isEditing = Boolean(accountId && accountId !== 'new');
-  const {
-    settings: { currencyDecimals },
-  } = useSettings();
+  const { settings } = useSettings();
 
   const [name, setName] = useState('');
   const [type, setType] = useState<AccountType>('cash');
+  const [selectedCurrencyCode, setSelectedCurrencyCode] = useState<string | null>(null);
+  const [selectedCurrencyDecimals, setSelectedCurrencyDecimals] = useState<number | null>(null);
+  const currencyCode = selectedCurrencyCode ?? settings.currencySymbol;
+  const currencyDecimals = selectedCurrencyDecimals ?? settings.currencyDecimals;
+  const [customCurrency, setCustomCurrency] = useState('');
   const [initialBalanceText, setInitialBalanceText] = useState('0');
   const [icon, setIcon] = useState<IconKey>('cash');
   const [color, setColor] = useState<string>(DEFAULT_ENTITY_COLOR);
@@ -60,14 +64,16 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
       if (!wallet) return;
       setName(wallet.name);
       setType(wallet.type);
-      const major = wallet.initialBalanceMinor / Math.pow(10, currencyDecimals);
+      setSelectedCurrencyCode(wallet.currencyCode);
+      setSelectedCurrencyDecimals(wallet.currencyDecimals);
+      const major = wallet.initialBalanceMinor / Math.pow(10, wallet.currencyDecimals);
       setInitialBalanceText(String(major));
       if (wallet.icon in ICON_MAP) setIcon(wallet.icon as IconKey);
       setColor(wallet.color);
       setIncludeInTotal(wallet.includeInTotal);
       setIsArchived(wallet.isArchived);
     });
-  }, [accountId, isEditing, currencyDecimals]);
+  }, [accountId, isEditing]);
 
   async function handleSave() {
     const trimmed = name.trim();
@@ -80,6 +86,8 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
         await walletRepo.update(accountId, {
           name: trimmed,
           type,
+          currencyCode,
+          currencyDecimals,
           initialBalanceMinor: minor,
           icon,
           color,
@@ -90,6 +98,8 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
         await walletRepo.create({
           name: trimmed,
           type,
+          currencyCode,
+          currencyDecimals,
           initialBalanceMinor: minor,
           icon,
           color,
@@ -146,14 +156,14 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
                 onPress={() => setType(item.key)}
                 className={`rounded-xl border px-3.5 py-2 data-[active=true]:opacity-80 ${
                   active
-                    ? 'border-primary bg-primary/10'
+                    ? 'border-primary bg-accent'
                     : 'border-border bg-card'
                 }`}
               >
                 <Text
                   size="xs"
                   bold
-                  className={active ? 'text-primary' : 'text-foreground'}
+                  className="text-foreground"
                 >
                   {item.label}
                 </Text>
@@ -163,10 +173,62 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
         </HStack>
       </VStack>
 
+      <VStack space="xs">
+        <Text size="xs" className="font-medium text-muted-foreground">
+          Currency ({currencyCode})
+        </Text>
+        <HStack space="xs" className="flex-wrap">
+          {CURRENCY_PRESETS.map((preset) => {
+            const active = currencyCode === preset.symbol || currencyCode === preset.code;
+            return (
+              <Pressable
+                key={preset.code}
+                onPress={() => {
+                  setSelectedCurrencyCode(preset.symbol);
+                  setSelectedCurrencyDecimals(preset.decimals);
+                }}
+                className={`rounded-xl border px-3.5 py-2 data-[active=true]:opacity-80 ${
+                  active ? 'border-primary bg-accent' : 'border-border bg-card'
+                }`}
+              >
+                <Text size="xs" bold className="text-foreground">
+                  {preset.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </HStack>
+        <HStack space="sm" className="mt-1 items-center">
+          <Input className="h-10 flex-1 rounded-xl bg-card">
+            <InputField
+              value={customCurrency}
+              onChangeText={setCustomCurrency}
+              placeholder="Custom code (e.g. SGD)"
+              maxLength={6}
+            />
+          </Input>
+          <Button
+            size="sm"
+            variant="outline"
+            isDisabled={!customCurrency.trim()}
+            onPress={() => {
+              const trimmed = customCurrency.trim().toUpperCase();
+              if (!trimmed) return;
+              setSelectedCurrencyCode(trimmed);
+              setSelectedCurrencyDecimals(getDefaultCurrencyDecimals(trimmed));
+              setCustomCurrency('');
+            }}
+            className="h-10 rounded-xl"
+          >
+            <ButtonText>Use</ButtonText>
+          </Button>
+        </HStack>
+      </VStack>
+
       <FormControl>
         <FormControlLabel>
           <FormControlLabelText className="text-xs font-medium text-muted-foreground">
-            Starting Balance
+            Starting Balance ({currencyCode})
           </FormControlLabelText>
         </FormControlLabel>
         <Input className="h-11 rounded-xl bg-card">
@@ -193,14 +255,14 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
                 onPress={() => setIcon(key)}
                 className={`h-11 w-11 items-center justify-center rounded-xl border data-[active=true]:opacity-80 ${
                   active
-                    ? 'border-primary bg-primary/10'
+                    ? 'border-primary bg-primary'
                     : 'border-border bg-card'
                 }`}
               >
                 <Icon
                   as={IconComp}
                   size="lg"
-                  className={active ? 'text-primary' : 'text-muted-foreground'}
+                  className={active ? 'text-primary-foreground' : 'text-muted-foreground'}
                 />
               </Pressable>
             );

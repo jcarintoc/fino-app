@@ -8,9 +8,9 @@ import { Heading } from "@/components/ui/heading";
 import { HStack } from "@/components/ui/hstack";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
+import { DualMoneyText } from "@/shared/components/DualMoneyText";
 import { ScreenContainer } from "@/shared/components/ScreenContainer";
 import { useSettings } from "@/shared/hooks/useSettings";
-import { formatMoney } from "@/shared/utils/money";
 
 import { WalletCard } from "../components/WalletCard";
 import { useWallets } from "../hooks/useWallets";
@@ -20,9 +20,8 @@ export function WalletsScreen() {
   const { wallets, netTotalMinor } = useWallets({
     includeArchived: showArchived,
   });
-  const {
-    settings: { currencySymbol, currencyDecimals, hideBalances },
-  } = useSettings();
+  const { settings } = useSettings();
+  const { hideBalances } = settings;
 
   const activeWallets = wallets.filter((w) => !w.isArchived);
   const archivedWallets = wallets.filter((w) => w.isArchived);
@@ -51,15 +50,17 @@ export function WalletsScreen() {
           >
             Total Net Balance
           </Text>
-          <Heading
-            size="3xl"
-            bold
-            className="tabular-nums text-primary-foreground"
-          >
-            {hideBalances
-              ? "••••••"
-              : formatMoney(netTotalMinor, currencySymbol, currencyDecimals)}
-          </Heading>
+          <DualMoneyText
+            amountMinor={netTotalMinor}
+            currencySymbol={settings.currencySymbol}
+            currencyDecimals={settings.currencyDecimals}
+            settings={settings}
+            hideBalances={hideBalances}
+            align="left"
+            primarySize="3xl"
+            primaryClassName="text-primary-foreground"
+            secondaryClassName="text-primary-foreground opacity-75"
+          />
         </VStack>
       </Card>
 
@@ -75,8 +76,7 @@ export function WalletsScreen() {
             <WalletCard
               key={wallet.id}
               wallet={wallet}
-              currencySymbol={currencySymbol}
-              currencyDecimals={currencyDecimals}
+              settings={settings}
               hideBalances={hideBalances}
               onPress={() => router.push(`/account/${wallet.id}`)}
             />
@@ -101,8 +101,7 @@ export function WalletsScreen() {
             <WalletCard
               key={wallet.id}
               wallet={wallet}
-              currencySymbol={currencySymbol}
-              currencyDecimals={currencyDecimals}
+              settings={settings}
               hideBalances={hideBalances}
               onPress={() => router.push(`/account/${wallet.id}`)}
             />

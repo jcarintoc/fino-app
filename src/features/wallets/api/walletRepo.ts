@@ -14,6 +14,8 @@ interface WalletRow {
   id: string;
   name: string;
   type: AccountType;
+  currency_code: string;
+  currency_decimals: number;
   initial_balance_minor: number;
   icon: string;
   color: string;
@@ -30,7 +32,7 @@ SELECT
   a.initial_balance_minor
     + COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.account_id = a.id AND t.type = 'income'), 0)
     - COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.account_id = a.id AND t.type = 'expense'), 0)
-    + COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.to_account_id = a.id AND t.type = 'transfer'), 0)
+    + COALESCE((SELECT SUM(COALESCE(t.to_amount_minor, t.amount_minor)) FROM transactions t WHERE t.to_account_id = a.id AND t.type = 'transfer'), 0)
     - COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.account_id = a.id AND t.type = 'transfer'), 0)
   AS current_balance_minor
 FROM accounts a
@@ -41,6 +43,8 @@ function mapRow(row: WalletRow): WalletWithBalance {
     id: row.id,
     name: row.name,
     type: row.type,
+    currencyCode: row.currency_code || '$',
+    currencyDecimals: typeof row.currency_decimals === 'number' ? row.currency_decimals : 2,
     initialBalanceMinor: row.initial_balance_minor,
     icon: row.icon,
     color: row.color,
@@ -78,11 +82,13 @@ export const walletRepo = {
 
     await db.runAsync(
       `INSERT INTO accounts (
-        id, name, type, initial_balance_minor, icon, color, include_in_total, is_archived, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?);`,
+        id, name, type, currency_code, currency_decimals, initial_balance_minor, icon, color, include_in_total, is_archived, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?);`,
       id,
       input.name.trim(),
       input.type,
+      input.currencyCode,
+      input.currencyDecimals,
       input.initialBalanceMinor,
       input.icon,
       input.color,
@@ -100,10 +106,12 @@ export const walletRepo = {
 
     await db.runAsync(
       `UPDATE accounts
-       SET name = ?, type = ?, initial_balance_minor = ?, icon = ?, color = ?, include_in_total = ?, is_archived = ?, updated_at = ?
+       SET name = ?, type = ?, currency_code = ?, currency_decimals = ?, initial_balance_minor = ?, icon = ?, color = ?, include_in_total = ?, is_archived = ?, updated_at = ?
        WHERE id = ?;`,
       input.name.trim(),
       input.type,
+      input.currencyCode,
+      input.currencyDecimals,
       input.initialBalanceMinor,
       input.icon,
       input.color,
