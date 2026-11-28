@@ -8,6 +8,7 @@ import { ScrollView } from '@/components/ui/scroll-view';
 interface ScreenContainerProps extends ViewProps {
   children: React.ReactNode;
   scrollable?: boolean;
+  scrollEnabled?: boolean;
   className?: string;
   contentClassName?: string;
 }
@@ -18,6 +19,7 @@ interface ScreenContainerProps extends ViewProps {
 export function ScreenContainer({
   children,
   scrollable = false,
+  scrollEnabled = true,
   className = '',
   contentClassName = '',
   style,
@@ -34,6 +36,7 @@ export function ScreenContainer({
       {scrollable ? (
         <ScrollView
           className="flex-1"
+          scrollEnabled={scrollEnabled}
           contentContainerClassName={`px-4 pb-24 pt-3 ${contentClassName}`}
           showsVerticalScrollIndicator={false}
         >

@@ -1,18 +1,10 @@
-import { IconArchive, IconArchiveOff, IconPlus, IconTarget } from '@tabler/icons-react-native';
+import { IconArchiveOff, IconPlus } from '@tabler/icons-react-native';
 import React, { useState } from 'react';
+import { useSharedValue } from 'react-native-reanimated';
 
-import {
-  AlertDialog,
-  AlertDialogBackdrop,
-  AlertDialogBody,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-} from '@/components/ui/alert-dialog';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
 import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
@@ -22,11 +14,12 @@ import { SettingsGroup } from '@/features/settings/components/SettingsList';
 import { EntityIcon } from '@/shared/components/EntityIcon';
 import { DEFAULT_ENTITY_COLOR, ICON_MAP } from '@/shared/constants/iconMap';
 import { useSettings } from '@/shared/hooks/useSettings';
-import { formatMoney, parseMoneyToMinor } from '@/shared/utils/money';
 
 import { categoryRepo } from '../api/categoryRepo';
 import { useCategories } from '../hooks/useCategories';
 import type { Category, CategoryType } from '../types/category.types';
+import { CategoryEditDialog } from './CategoryEditDialog';
+import { DraggableCategoryRow } from './DraggableCategoryRow';
 
 const CATEGORY_EMOJIS = [
   '🍔',
@@ -43,44 +36,32 @@ const CATEGORY_EMOJIS = [
   '🏷️',
 ];
 
-export function CategoryManager() {
+interface CategoryManagerProps {
+  onDragStateChange?: (dragging: boolean) => void;
+}
+
+export function CategoryManager({ onDragStateChange }: CategoryManagerProps) {
   const { settings } = useSettings();
   const [activeType, setActiveType] = useState<CategoryType>('expense');
   const [showAdd, setShowAdd] = useState(false);
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('🏷️');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [editingBudgetCat, setEditingBudgetCat] = useState<Category | null>(null);
-  const [budgetInput, setBudgetInput] = useState('');
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const activeDragIndex = useSharedValue(-1);
+  const dragY = useSharedValue(0);
 
   const { categories } = useCategories({ type: activeType, includeArchived: true });
   const activeCategories = categories.filter((c) => !c.isArchived);
   const archivedCategories = categories.filter((c) => c.isArchived);
 
-  function openBudgetDialog(cat: Category) {
-    setEditingBudgetCat(cat);
-    setBudgetInput(
-      cat.monthlyBudgetMinor && cat.monthlyBudgetMinor > 0
-        ? String(cat.monthlyBudgetMinor / Math.pow(10, settings.currencyDecimals))
-        : '',
-    );
-  }
-
-  async function saveBudget(minor: number | null) {
-    if (!editingBudgetCat) return;
-    await categoryRepo.setMonthlyBudget(editingBudgetCat.id, minor);
-    setEditingBudgetCat(null);
-  }
-
-  function handleSaveBudget() {
-    const trimmed = budgetInput.trim();
-    if (!trimmed) {
-      void saveBudget(null);
-      return;
-    }
-    const minor = parseMoneyToMinor(trimmed, settings.currencyDecimals);
-    if (minor === null || minor <= 0) return;
-    void saveBudget(minor);
+  async function handleReorder(fromIndex: number, toIndex: number) {
+    const ids = activeCategories.map((c) => c.id);
+    const [moved] = ids.splice(fromIndex, 1);
+    ids.splice(toIndex, 0, moved);
+    await categoryRepo.reorder(ids);
+    activeDragIndex.set(-1);
+    dragY.set(0);
   }
 
   async function handleAdd() {
@@ -98,79 +79,40 @@ export function CategoryManager() {
     setShowAdd(false);
   }
 
-  function renderCategoryGroup(title: string, list: typeof categories, emptyText?: string) {
+  function renderArchivedGroup(list: typeof categories) {
     return (
-      <SettingsGroup title={title}>
-        {list.length === 0 && emptyText ? (
-          <Box className="px-4 py-5">
-            <Text size="sm" className="text-center text-muted-foreground">
-              {emptyText}
-            </Text>
-          </Box>
-        ) : (
-          list.map((cat) => (
-            <HStack key={cat.id} className="min-h-[54px] items-center justify-between px-4 py-2.5">
-              <HStack space="md" className="flex-1 items-center pr-2">
-                <Box className="h-8 w-8 items-center justify-center rounded-lg bg-muted">
-                  <EntityIcon
-                    icon={cat.icon}
-                    fallbackEmoji="🏷️"
-                    iconSize="sm"
-                    emojiSize="md"
-                  />
-                </Box>
-                <VStack className="flex-1">
-                  <Text
-                    size="sm"
-                    isTruncated
-                    numberOfLines={1}
-                    className={`font-medium ${
-                      cat.isArchived ? 'text-muted-foreground' : 'text-foreground'
-                    }`}
-                  >
-                    {cat.name}
-                  </Text>
-                  {cat.type === 'expense' && cat.monthlyBudgetMinor && cat.monthlyBudgetMinor > 0 ? (
-                    <Text size="xs" className="text-muted-foreground">
-                      Budget: {formatMoney(cat.monthlyBudgetMinor, settings.currencySymbol, settings.currencyDecimals)} / mo
-                    </Text>
-                  ) : null}
-                </VStack>
-              </HStack>
-
-              <HStack space="xs" className="items-center">
-                {!cat.isArchived && cat.type === 'expense' ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onPress={() => openBudgetDialog(cat)}
-                    accessibilityLabel={`Set monthly budget for ${cat.name}`}
-                  >
-                    <ButtonIcon
-                      as={IconTarget}
-                      className={cat.monthlyBudgetMinor ? 'text-primary' : 'text-muted-foreground'}
-                    />
-                  </Button>
-                ) : null}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onPress={() => categoryRepo.setArchived(cat.id, !cat.isArchived)}
-                  accessibilityLabel={
-                    cat.isArchived ? 'Restore category' : 'Archive category'
-                  }
-                >
-                  <ButtonIcon
-                    as={cat.isArchived ? IconArchiveOff : IconArchive}
-                    className={
-                      cat.isArchived ? 'text-primary' : 'text-muted-foreground'
-                    }
-                  />
-                </Button>
-              </HStack>
+      <SettingsGroup title={`Archived (${list.length})`}>
+        {list.map((cat) => (
+          <HStack key={cat.id} className="min-h-[54px] items-center justify-between px-4 py-2.5">
+            <HStack space="md" className="flex-1 items-center pr-2">
+              <Box className="h-8 w-8 items-center justify-center rounded-lg bg-muted">
+                <EntityIcon
+                  icon={cat.icon}
+                  fallbackEmoji="🏷️"
+                  iconSize="sm"
+                  emojiSize="md"
+                />
+              </Box>
+              <Text
+                size="sm"
+                isTruncated
+                numberOfLines={1}
+                className="font-medium text-muted-foreground"
+              >
+                {cat.name}
+              </Text>
             </HStack>
-          ))
-        )}
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onPress={() => categoryRepo.setArchived(cat.id, false)}
+              accessibilityLabel="Restore category"
+            >
+              <ButtonIcon as={IconArchiveOff} className="text-primary" />
+            </Button>
+          </HStack>
+        ))}
       </SettingsGroup>
     );
   }
@@ -283,70 +225,40 @@ export function CategoryManager() {
         </Card>
       ) : null}
 
-      {renderCategoryGroup(
-        `Active (${activeCategories.length})`,
-        activeCategories,
-        'No active categories yet.',
-      )}
+      <SettingsGroup title={`Active (${activeCategories.length})`}>
+        {activeCategories.length === 0 ? (
+          <Box className="px-4 py-5">
+            <Text size="sm" className="text-center text-muted-foreground">
+              No active categories yet.
+            </Text>
+          </Box>
+        ) : (
+          activeCategories.map((cat, index) => (
+            <DraggableCategoryRow
+              key={cat.id}
+              category={cat}
+              index={index}
+              totalCount={activeCategories.length}
+              currencySymbol={settings.currencySymbol}
+              currencyDecimals={settings.currencyDecimals}
+              activeDragIndex={activeDragIndex}
+              dragY={dragY}
+              onDragStateChange={(dragging) => onDragStateChange?.(dragging)}
+              onReorder={(from, to) => void handleReorder(from, to)}
+              onEdit={setEditingCategory}
+              onArchive={(c) => void categoryRepo.setArchived(c.id, true)}
+            />
+          ))
+        )}
+      </SettingsGroup>
 
-      {archivedCategories.length > 0
-        ? renderCategoryGroup(
-            `Archived (${archivedCategories.length})`,
-            archivedCategories,
-          )
-        : null}
+      {archivedCategories.length > 0 ? renderArchivedGroup(archivedCategories) : null}
 
-      <AlertDialog
-        isOpen={editingBudgetCat !== null}
-        onClose={() => setEditingBudgetCat(null)}
-      >
-        <AlertDialogBackdrop />
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <Heading size="md" bold className="text-foreground">
-              Monthly budget · {editingBudgetCat?.name}
-            </Heading>
-          </AlertDialogHeader>
-          <AlertDialogBody className="py-3">
-            <VStack space="sm">
-              <Text size="sm" className="text-muted-foreground">
-                Set a monthly cap in {settings.currencySymbol}. Leave blank to remove.
-              </Text>
-              <Input className="h-11 rounded-xl bg-background">
-                <InputField
-                  value={budgetInput}
-                  onChangeText={setBudgetInput}
-                  keyboardType="decimal-pad"
-                  placeholder={`0.${'0'.repeat(settings.currencyDecimals)}`}
-                />
-              </Input>
-            </VStack>
-          </AlertDialogBody>
-          <AlertDialogFooter>
-            <HStack space="sm" className="w-full justify-end">
-              {editingBudgetCat?.monthlyBudgetMinor ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => void saveBudget(null)}
-                >
-                  <ButtonText className="text-destructive">Clear</ButtonText>
-                </Button>
-              ) : null}
-              <Button
-                variant="outline"
-                size="sm"
-                onPress={() => setEditingBudgetCat(null)}
-              >
-                <ButtonText>Cancel</ButtonText>
-              </Button>
-              <Button size="sm" onPress={handleSaveBudget}>
-                <ButtonText>Save</ButtonText>
-              </Button>
-            </HStack>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <CategoryEditDialog
+        key={editingCategory?.id ?? 'closed'}
+        category={editingCategory}
+        onClose={() => setEditingCategory(null)}
+      />
     </VStack>
   );
 }

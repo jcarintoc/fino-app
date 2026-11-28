@@ -89,13 +89,27 @@ export const categoryRepo = {
     dbEvents.emit('categories');
   },
 
-  async setMonthlyBudget(id: string, budgetMinor: number | null): Promise<void> {
+  async update(
+    id: string,
+    input: { name: string; monthlyBudgetMinor: number | null },
+  ): Promise<void> {
     const db = await getDb();
     await db.runAsync(
-      'UPDATE categories SET monthly_budget_minor = ? WHERE id = ?;',
-      budgetMinor,
+      'UPDATE categories SET name = ?, monthly_budget_minor = ? WHERE id = ?;',
+      input.name.trim(),
+      input.monthlyBudgetMinor,
       id,
     );
+    dbEvents.emit('categories');
+  },
+
+  async reorder(orderedIds: string[]): Promise<void> {
+    const db = await getDb();
+    await db.withTransactionAsync(async () => {
+      for (const [index, id] of orderedIds.entries()) {
+        await db.runAsync('UPDATE categories SET sort_order = ? WHERE id = ?;', index, id);
+      }
+    });
     dbEvents.emit('categories');
   },
 };
