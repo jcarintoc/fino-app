@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { Badge, BadgeText } from '@/components/ui/badge';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
@@ -9,6 +10,7 @@ import { VStack } from '@/components/ui/vstack';
 import { DualMoneyText } from '@/shared/components/DualMoneyText';
 import { EntityIcon } from '@/shared/components/EntityIcon';
 import type { AppSettings } from '@/shared/hooks/useSettings';
+import { formatMoney } from '@/shared/utils/money';
 
 import type { CategoryBreakdownItem } from '../api/analyticsRepo';
 
@@ -25,6 +27,13 @@ export function CategoryProgressBar({
   selected,
   onPress,
 }: CategoryProgressBarProps) {
+  const progressValue =
+    item.budgetMinor !== null
+      ? item.budgetPercentage
+        ? Math.min(Math.max(item.budgetPercentage, 3), 100)
+        : 0
+      : Math.max(item.percentage, 3);
+
   return (
     <Pressable
       onPress={onPress}
@@ -50,15 +59,29 @@ export function CategoryProgressBar({
                 className={selected ? 'text-primary-foreground' : 'text-foreground'}
               />
             </Box>
-            <Text
-              size="sm"
-              bold
-              isTruncated
-              numberOfLines={1}
-              className="text-foreground"
-            >
-              {item.categoryName}
-            </Text>
+            <VStack className="flex-1">
+              <Text
+                size="sm"
+                bold
+                isTruncated
+                numberOfLines={1}
+                className="text-foreground"
+              >
+                {item.categoryName}
+              </Text>
+              {item.isOverBudget && item.budgetMinor !== null ? (
+                <Badge variant="destructive" className="mt-1 self-start rounded-full">
+                  <BadgeText>
+                    Over by{' '}
+                    {formatMoney(
+                      item.totalMinor - item.budgetMinor,
+                      settings.currencySymbol,
+                      settings.currencyDecimals,
+                    )}
+                  </BadgeText>
+                </Badge>
+              ) : null}
+            </VStack>
           </HStack>
 
           <VStack className="items-end">
@@ -70,14 +93,26 @@ export function CategoryProgressBar({
               align="right"
               primarySize="sm"
             />
-            <Text size="xs" className="tabular-nums text-muted-foreground">
-              {item.percentage}%
-            </Text>
+            {item.budgetMinor !== null ? (
+              <Text size="xs" className="tabular-nums text-muted-foreground">
+                of{' '}
+                {formatMoney(
+                  item.budgetMinor,
+                  settings.currencySymbol,
+                  settings.currencyDecimals,
+                )}{' '}
+                ({item.budgetPercentage ?? 0}%)
+              </Text>
+            ) : (
+              <Text size="xs" className="tabular-nums text-muted-foreground">
+                {item.percentage}%
+              </Text>
+            )}
           </VStack>
         </HStack>
 
-        <Progress value={Math.max(item.percentage, 3)} className="bg-muted">
-          <ProgressFilledTrack className="bg-primary" />
+        <Progress value={progressValue} className="bg-muted">
+          <ProgressFilledTrack className={item.isOverBudget ? 'bg-destructive' : 'bg-primary'} />
         </Progress>
       </VStack>
     </Pressable>

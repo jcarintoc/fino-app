@@ -32,6 +32,7 @@ interface CategoryRow {
   type: string;
   icon: string;
   color: string;
+  monthly_budget_minor?: number | null;
   sort_order: number;
   is_archived: number;
   created_at: string;
@@ -185,13 +186,14 @@ export const backupService = {
       for (const c of categories) {
         await db.runAsync(
           `INSERT INTO categories (
-            id, name, type, icon, color, sort_order, is_archived, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+            id, name, type, icon, color, monthly_budget_minor, sort_order, is_archived, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           c.id,
           c.name,
           c.type,
           c.icon,
           c.color,
+          c.monthly_budget_minor ?? null,
           c.sort_order,
           c.is_archived,
           c.created_at,

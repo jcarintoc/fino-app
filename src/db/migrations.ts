@@ -124,6 +124,15 @@ export async function initializeDatabase(): Promise<void> {
       });
     }
 
+    if (currentVersion < 5) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          ALTER TABLE categories ADD COLUMN monthly_budget_minor INTEGER NULL;
+          PRAGMA user_version = 5;
+        `);
+      });
+    }
+
     await seedDatabase(db);
   })();
 

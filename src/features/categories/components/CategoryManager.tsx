@@ -1,9 +1,18 @@
-import { IconArchive, IconArchiveOff, IconPlus } from '@tabler/icons-react-native';
+import { IconArchive, IconArchiveOff, IconPlus, IconTarget } from '@tabler/icons-react-native';
 import React, { useState } from 'react';
 
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+} from '@/components/ui/alert-dialog';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
 import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
@@ -12,10 +21,12 @@ import { VStack } from '@/components/ui/vstack';
 import { SettingsGroup } from '@/features/settings/components/SettingsList';
 import { EntityIcon } from '@/shared/components/EntityIcon';
 import { DEFAULT_ENTITY_COLOR, ICON_MAP } from '@/shared/constants/iconMap';
+import { useSettings } from '@/shared/hooks/useSettings';
+import { formatMoney, parseMoneyToMinor } from '@/shared/utils/money';
 
 import { categoryRepo } from '../api/categoryRepo';
 import { useCategories } from '../hooks/useCategories';
-import type { CategoryType } from '../types/category.types';
+import type { Category, CategoryType } from '../types/category.types';
 
 const CATEGORY_EMOJIS = [
   '🍔',
@@ -33,15 +44,44 @@ const CATEGORY_EMOJIS = [
 ];
 
 export function CategoryManager() {
+  const { settings } = useSettings();
   const [activeType, setActiveType] = useState<CategoryType>('expense');
   const [showAdd, setShowAdd] = useState(false);
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('🏷️');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [editingBudgetCat, setEditingBudgetCat] = useState<Category | null>(null);
+  const [budgetInput, setBudgetInput] = useState('');
 
   const { categories } = useCategories({ type: activeType, includeArchived: true });
   const activeCategories = categories.filter((c) => !c.isArchived);
   const archivedCategories = categories.filter((c) => c.isArchived);
+
+  function openBudgetDialog(cat: Category) {
+    setEditingBudgetCat(cat);
+    setBudgetInput(
+      cat.monthlyBudgetMinor && cat.monthlyBudgetMinor > 0
+        ? String(cat.monthlyBudgetMinor / Math.pow(10, settings.currencyDecimals))
+        : '',
+    );
+  }
+
+  async function saveBudget(minor: number | null) {
+    if (!editingBudgetCat) return;
+    await categoryRepo.setMonthlyBudget(editingBudgetCat.id, minor);
+    setEditingBudgetCat(null);
+  }
+
+  function handleSaveBudget() {
+    const trimmed = budgetInput.trim();
+    if (!trimmed) {
+      void saveBudget(null);
+      return;
+    }
+    const minor = parseMoneyToMinor(trimmed, settings.currencyDecimals);
+    if (minor === null || minor <= 0) return;
+    void saveBudget(minor);
+  }
 
   async function handleAdd() {
     const trimmed = name.trim();
@@ -79,33 +119,55 @@ export function CategoryManager() {
                     emojiSize="md"
                   />
                 </Box>
-                <Text
-                  size="sm"
-                  isTruncated
-                  numberOfLines={1}
-                  className={`font-medium ${
-                    cat.isArchived ? 'text-muted-foreground' : 'text-foreground'
-                  }`}
-                >
-                  {cat.name}
-                </Text>
+                <VStack className="flex-1">
+                  <Text
+                    size="sm"
+                    isTruncated
+                    numberOfLines={1}
+                    className={`font-medium ${
+                      cat.isArchived ? 'text-muted-foreground' : 'text-foreground'
+                    }`}
+                  >
+                    {cat.name}
+                  </Text>
+                  {cat.type === 'expense' && cat.monthlyBudgetMinor && cat.monthlyBudgetMinor > 0 ? (
+                    <Text size="xs" className="text-muted-foreground">
+                      Budget: {formatMoney(cat.monthlyBudgetMinor, settings.currencySymbol, settings.currencyDecimals)} / mo
+                    </Text>
+                  ) : null}
+                </VStack>
               </HStack>
 
-              <Button
-                variant="ghost"
-                size="icon"
-                onPress={() => categoryRepo.setArchived(cat.id, !cat.isArchived)}
-                accessibilityLabel={
-                  cat.isArchived ? 'Restore category' : 'Archive category'
-                }
-              >
-                <ButtonIcon
-                  as={cat.isArchived ? IconArchiveOff : IconArchive}
-                  className={
-                    cat.isArchived ? 'text-primary' : 'text-muted-foreground'
+              <HStack space="xs" className="items-center">
+                {!cat.isArchived && cat.type === 'expense' ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onPress={() => openBudgetDialog(cat)}
+                    accessibilityLabel={`Set monthly budget for ${cat.name}`}
+                  >
+                    <ButtonIcon
+                      as={IconTarget}
+                      className={cat.monthlyBudgetMinor ? 'text-primary' : 'text-muted-foreground'}
+                    />
+                  </Button>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onPress={() => categoryRepo.setArchived(cat.id, !cat.isArchived)}
+                  accessibilityLabel={
+                    cat.isArchived ? 'Restore category' : 'Archive category'
                   }
-                />
-              </Button>
+                >
+                  <ButtonIcon
+                    as={cat.isArchived ? IconArchiveOff : IconArchive}
+                    className={
+                      cat.isArchived ? 'text-primary' : 'text-muted-foreground'
+                    }
+                  />
+                </Button>
+              </HStack>
             </HStack>
           ))
         )}
@@ -233,6 +295,58 @@ export function CategoryManager() {
             archivedCategories,
           )
         : null}
+
+      <AlertDialog
+        isOpen={editingBudgetCat !== null}
+        onClose={() => setEditingBudgetCat(null)}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Heading size="md" bold className="text-foreground">
+              Monthly budget · {editingBudgetCat?.name}
+            </Heading>
+          </AlertDialogHeader>
+          <AlertDialogBody className="py-3">
+            <VStack space="sm">
+              <Text size="sm" className="text-muted-foreground">
+                Set a monthly cap in {settings.currencySymbol}. Leave blank to remove.
+              </Text>
+              <Input className="h-11 rounded-xl bg-background">
+                <InputField
+                  value={budgetInput}
+                  onChangeText={setBudgetInput}
+                  keyboardType="decimal-pad"
+                  placeholder={`0.${'0'.repeat(settings.currencyDecimals)}`}
+                />
+              </Input>
+            </VStack>
+          </AlertDialogBody>
+          <AlertDialogFooter>
+            <HStack space="sm" className="w-full justify-end">
+              {editingBudgetCat?.monthlyBudgetMinor ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => void saveBudget(null)}
+                >
+                  <ButtonText className="text-destructive">Clear</ButtonText>
+                </Button>
+              ) : null}
+              <Button
+                variant="outline"
+                size="sm"
+                onPress={() => setEditingBudgetCat(null)}
+              >
+                <ButtonText>Cancel</ButtonText>
+              </Button>
+              <Button size="sm" onPress={handleSaveBudget}>
+                <ButtonText>Save</ButtonText>
+              </Button>
+            </HStack>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </VStack>
   );
 }

@@ -1,4 +1,4 @@
-import { IconFileSpreadsheet, IconReceipt, IconSearch, IconX } from '@tabler/icons-react-native';
+import { IconAlertTriangle, IconFileSpreadsheet, IconReceipt, IconSearch, IconX } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { SectionList } from 'react-native';
@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { useBudgetAlerts } from '@/features/analytics/hooks/useBudgetAlerts';
 import { csvService } from '@/features/backup/csvService';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
@@ -45,6 +46,7 @@ export function TransactionsFeedScreen() {
     commandOpen || hasActiveFilters ? filters : undefined,
   );
   const { settings, updateSetting } = useSettings();
+  const overBudgetCategories = useBudgetAlerts();
 
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
@@ -106,6 +108,26 @@ export function TransactionsFeedScreen() {
                 updateSetting('hide_balances', settings.hideBalances ? '0' : '1')
               }
             />
+
+            {!hasActiveFilters && overBudgetCategories.length > 0 ? (
+              <Pressable
+                onPress={() => router.push('/(tabs)/analytics')}
+                accessibilityRole="button"
+                accessibilityLabel="View over-budget categories in Analytics"
+                className="flex-row items-center justify-between rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 data-[active=true]:opacity-85"
+              >
+                <HStack space="sm" className="flex-1 items-center pr-2">
+                  <Icon as={IconAlertTriangle} size="sm" className="text-destructive" />
+                  <Text size="xs" className="flex-1 font-medium text-foreground" numberOfLines={1}>
+                    {overBudgetCategories.length}{' '}
+                    {overBudgetCategories.length === 1 ? 'category' : 'categories'} over budget
+                  </Text>
+                </HStack>
+                <Text size="xs" bold className="text-destructive">
+                  Analytics
+                </Text>
+              </Pressable>
+            ) : null}
 
             {hasActiveFilters ? (
               <HStack space="xs" className="items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2">

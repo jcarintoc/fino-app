@@ -11,6 +11,7 @@ interface CategoryRow {
   type: CategoryType;
   icon: string;
   color: string;
+  monthly_budget_minor: number | null;
   sort_order: number;
   is_archived: number;
   created_at: string;
@@ -23,6 +24,7 @@ function mapRow(row: CategoryRow): Category {
     type: row.type,
     icon: row.icon,
     color: row.color,
+    monthlyBudgetMinor: row.monthly_budget_minor ?? null,
     sortOrder: row.sort_order,
     isArchived: row.is_archived === 1,
     createdAt: row.created_at,
@@ -82,6 +84,16 @@ export const categoryRepo = {
     await db.runAsync(
       'UPDATE categories SET is_archived = ? WHERE id = ?;',
       archived ? 1 : 0,
+      id,
+    );
+    dbEvents.emit('categories');
+  },
+
+  async setMonthlyBudget(id: string, budgetMinor: number | null): Promise<void> {
+    const db = await getDb();
+    await db.runAsync(
+      'UPDATE categories SET monthly_budget_minor = ? WHERE id = ?;',
+      budgetMinor,
       id,
     );
     dbEvents.emit('categories');

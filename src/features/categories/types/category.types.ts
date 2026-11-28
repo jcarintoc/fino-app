@@ -6,6 +6,7 @@ export interface Category {
   type: CategoryType;
   icon: string;
   color: string;
+  monthlyBudgetMinor: number | null;
   sortOrder: number;
   isArchived: boolean;
   createdAt: string;

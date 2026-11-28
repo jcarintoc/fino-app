@@ -10,6 +10,9 @@ export interface CategoryBreakdownItem {
   categoryColor: string;
   totalMinor: number;
   percentage: number;
+  budgetMinor: number | null;
+  budgetPercentage: number | null;
+  isOverBudget: boolean;
 }
 
 export interface MonthlyBreakdown {
@@ -41,6 +44,7 @@ export const analyticsRepo = {
       category_name: string;
       category_icon: string;
       category_color: string;
+      monthly_budget_minor: number | null;
       currency_code: string;
       currency_decimals: number;
       total_minor: number;
@@ -50,6 +54,7 @@ export const analyticsRepo = {
         c.name AS category_name,
         c.icon AS category_icon,
         c.color AS category_color,
+        c.monthly_budget_minor AS monthly_budget_minor,
         a.currency_code AS currency_code,
         a.currency_decimals AS currency_decimals,
         SUM(t.amount_minor) AS total_minor
@@ -64,7 +69,10 @@ export const analyticsRepo = {
       endIso,
     );
 
-    const categoryMap = new Map<string, Omit<CategoryBreakdownItem, 'percentage'>>();
+    const categoryMap = new Map<
+      string,
+      Omit<CategoryBreakdownItem, 'percentage' | 'budgetPercentage' | 'isOverBudget'>
+    >();
 
     for (const r of rows) {
       const converted = convertBetweenCurrencies(
@@ -76,6 +84,8 @@ export const analyticsRepo = {
         settings,
       );
       const amount = converted ?? r.total_minor;
+      const budgetMinor =
+        r.monthly_budget_minor && r.monthly_budget_minor > 0 ? r.monthly_budget_minor : null;
       const existing = categoryMap.get(r.category_id);
       if (existing) {
         existing.totalMinor += amount;
@@ -86,6 +96,35 @@ export const analyticsRepo = {
           categoryIcon: r.category_icon,
           categoryColor: r.category_color,
           totalMinor: amount,
+          budgetMinor,
+        });
+      }
+    }
+
+    const budgetedRows = await db.getAllAsync<{
+      id: string;
+      name: string;
+      icon: string;
+      color: string;
+      monthly_budget_minor: number;
+    }>(
+      `SELECT id, name, icon, color, monthly_budget_minor
+       FROM categories
+       WHERE type = 'expense'
+         AND is_archived = 0
+         AND monthly_budget_minor IS NOT NULL
+         AND monthly_budget_minor > 0;`,
+    );
+
+    for (const b of budgetedRows) {
+      if (!categoryMap.has(b.id)) {
+        categoryMap.set(b.id, {
+          categoryId: b.id,
+          categoryName: b.name,
+          categoryIcon: b.icon,
+          categoryColor: b.color,
+          totalMinor: 0,
+          budgetMinor: b.monthly_budget_minor,
         });
       }
     }
@@ -97,11 +136,17 @@ export const analyticsRepo = {
 
     return {
       totalExpenseMinor,
-      categories: categoriesSorted.map((c) => ({
-        ...c,
-        percentage:
-          totalExpenseMinor > 0 ? Math.round((c.totalMinor / totalExpenseMinor) * 100) : 0,
-      })),
+      categories: categoriesSorted.map((c) => {
+        const budgetPercentage =
+          c.budgetMinor !== null ? Math.round((c.totalMinor / c.budgetMinor) * 100) : null;
+        return {
+          ...c,
+          percentage:
+            totalExpenseMinor > 0 ? Math.round((c.totalMinor / totalExpenseMinor) * 100) : 0,
+          budgetPercentage,
+          isOverBudget: c.budgetMinor !== null && c.totalMinor > c.budgetMinor,
+        };
+      }),
     };
   },
 

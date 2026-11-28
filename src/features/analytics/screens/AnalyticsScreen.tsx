@@ -1,11 +1,12 @@
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react-native';
+import { IconAlertTriangle, IconChevronLeft, IconChevronRight } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React from 'react';
 
-import { Button, ButtonIcon } from '@/components/ui/button';
+import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -34,6 +35,7 @@ export function AnalyticsScreen() {
     month: 'short',
     year: 'numeric',
   });
+  const overBudgetCategories = breakdown.categories.filter((c) => c.isOverBudget);
 
   return (
     <ScreenContainer scrollable contentClassName="gap-4">
@@ -84,6 +86,33 @@ export function AnalyticsScreen() {
           />
         </VStack>
       </Card>
+
+      {overBudgetCategories.length > 0 ? (
+        <Card size="sm" className="rounded-2xl border-destructive/40 bg-destructive/10 px-4 py-3">
+          <HStack space="sm" className="items-center justify-between">
+            <HStack space="sm" className="flex-1 items-center pr-2">
+              <Icon as={IconAlertTriangle} size="sm" className="text-destructive" />
+              <VStack className="flex-1">
+                <Text size="sm" bold className="text-foreground">
+                  {overBudgetCategories.length}{' '}
+                  {overBudgetCategories.length === 1 ? 'category' : 'categories'} over budget
+                </Text>
+                <Text size="xs" className="text-muted-foreground">
+                  {overBudgetCategories.map((c) => c.categoryName).join(', ')}
+                </Text>
+              </VStack>
+            </HStack>
+            <Button
+              variant="outline"
+              size="sm"
+              onPress={() => router.push('/settings/categories')}
+              className="rounded-lg"
+            >
+              <ButtonText>Adjust</ButtonText>
+            </Button>
+          </HStack>
+        </Card>
+      ) : null}
 
       {breakdown.categories.length === 0 ? (
         <Card size="sm" className="items-center rounded-2xl py-8">
