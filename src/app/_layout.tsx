@@ -91,7 +91,15 @@ export default function RootLayout() {
             options={{ presentation: 'modal' }}
           />
           <Stack.Screen
+            name="account/new"
+            options={{ presentation: 'modal' }}
+          />
+          <Stack.Screen
             name="account/[id]"
+            options={{ presentation: 'modal' }}
+          />
+          <Stack.Screen
+            name="account/edit/[id]"
             options={{ presentation: 'modal' }}
           />
         </Stack>

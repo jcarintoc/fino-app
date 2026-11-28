@@ -1,3 +1,5 @@
+import type { TextStyle } from "react-native";
+
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import type { AppSettings } from "@/shared/hooks/useSettings";
@@ -17,6 +19,8 @@ interface DualMoneyTextProps {
   align?: "left" | "right" | "center";
   primaryClassName?: string;
   secondaryClassName?: string;
+  primaryStyle?: TextStyle;
+  secondaryStyle?: TextStyle;
   primarySize?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
   bold?: boolean;
 }
@@ -35,6 +39,8 @@ export function DualMoneyText({
   align = "right",
   primaryClassName = "text-foreground",
   secondaryClassName = "text-muted-foreground",
+  primaryStyle,
+  secondaryStyle,
   primarySize = "md",
   bold = true,
 }: DualMoneyTextProps) {
@@ -77,12 +83,17 @@ export function DualMoneyText({
       <Text
         size={primarySize}
         bold={bold}
+        style={primaryStyle}
         className={`tabular-nums ${primaryClassName}`}
       >
         {primaryText}
       </Text>
       {secondaryText ? (
-        <Text size="xs" className={`tabular-nums ${secondaryClassName}`}>
+        <Text
+          size="xs"
+          style={secondaryStyle}
+          className={`tabular-nums ${secondaryClassName}`}
+        >
           {secondaryText}
         </Text>
       ) : null}

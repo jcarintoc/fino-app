@@ -2,13 +2,12 @@ import React, { useEffect } from 'react';
 
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { ScrollView } from '@/components/ui/scroll-view';
 import { Text } from '@/components/ui/text';
-import { getIconComponent } from '@/shared/constants/iconMap';
 
 import { useWallets } from '../hooks/useWallets';
+import { WalletIcon } from './WalletIcon';
 
 interface WalletPickerProps {
   selectedId: string | null;
@@ -44,7 +43,6 @@ export function WalletPicker({
     >
       <HStack space="sm">
         {visible.map((wallet) => {
-          const IconComp = getIconComponent(wallet.icon);
           const active = wallet.id === selectedId;
 
           return (
@@ -63,9 +61,10 @@ export function WalletPicker({
                     active ? 'bg-primary' : 'bg-muted'
                   }`}
                 >
-                  <Icon
-                    as={IconComp}
-                    size="xs"
+                  <WalletIcon
+                    icon={wallet.icon}
+                    iconSize="xs"
+                    emojiSize="xs"
                     className={active ? 'text-primary-foreground' : 'text-muted-foreground'}
                   />
                 </Box>

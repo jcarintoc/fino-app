@@ -19,6 +19,7 @@ interface WalletRow {
   initial_balance_minor: number;
   icon: string;
   color: string;
+  skin_uri: string | null;
   include_in_total: number;
   is_archived: number;
   created_at: string;
@@ -48,6 +49,7 @@ function mapRow(row: WalletRow): WalletWithBalance {
     initialBalanceMinor: row.initial_balance_minor,
     icon: row.icon,
     color: row.color,
+    skinUri: row.skin_uri ?? null,
     includeInTotal: row.include_in_total === 1,
     isArchived: row.is_archived === 1,
     createdAt: row.created_at,
@@ -82,8 +84,8 @@ export const walletRepo = {
 
     await db.runAsync(
       `INSERT INTO accounts (
-        id, name, type, currency_code, currency_decimals, initial_balance_minor, icon, color, include_in_total, is_archived, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?);`,
+        id, name, type, currency_code, currency_decimals, initial_balance_minor, icon, color, skin_uri, include_in_total, is_archived, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?);`,
       id,
       input.name.trim(),
       input.type,
@@ -92,6 +94,7 @@ export const walletRepo = {
       input.initialBalanceMinor,
       input.icon,
       input.color,
+      input.skinUri ?? null,
       input.includeInTotal ? 1 : 0,
       now,
       now,
@@ -106,7 +109,7 @@ export const walletRepo = {
 
     await db.runAsync(
       `UPDATE accounts
-       SET name = ?, type = ?, currency_code = ?, currency_decimals = ?, initial_balance_minor = ?, icon = ?, color = ?, include_in_total = ?, is_archived = ?, updated_at = ?
+       SET name = ?, type = ?, currency_code = ?, currency_decimals = ?, initial_balance_minor = ?, icon = ?, color = ?, skin_uri = ?, include_in_total = ?, is_archived = ?, updated_at = ?
        WHERE id = ?;`,
       input.name.trim(),
       input.type,
@@ -115,6 +118,7 @@ export const walletRepo = {
       input.initialBalanceMinor,
       input.icon,
       input.color,
+      input.skinUri ?? null,
       input.includeInTotal ? 1 : 0,
       input.isArchived ? 1 : 0,
       now,

@@ -26,6 +26,20 @@ export function WalletsScreen() {
   const activeWallets = wallets.filter((w) => !w.isArchived);
   const archivedWallets = wallets.filter((w) => w.isArchived);
 
+  const renderGrid = (list: typeof wallets) => (
+    <VStack space="md">
+      {list.map((wallet) => (
+        <WalletCard
+          key={wallet.id}
+          wallet={wallet}
+          settings={settings}
+          hideBalances={hideBalances}
+          onPress={() => router.push(`/account/${wallet.id}`)}
+        />
+      ))}
+    </VStack>
+  );
+
   return (
     <ScreenContainer scrollable contentClassName="gap-4">
       <HStack className="items-center justify-between">
@@ -42,11 +56,11 @@ export function WalletsScreen() {
         </Button>
       </HStack>
 
-      <Card className="rounded-2xl border-0 bg-primary">
+      <Card className="rounded-2xl border border-border bg-card">
         <VStack space="xs">
           <Text
             size="xs"
-            className="font-google-bold uppercase tracking-wider text-muted"
+            className="font-google-bold uppercase tracking-wider text-muted-foreground"
           >
             Total Net Balance
           </Text>
@@ -58,8 +72,8 @@ export function WalletsScreen() {
             hideBalances={hideBalances}
             align="left"
             primarySize="3xl"
-            primaryClassName="text-primary-foreground"
-            secondaryClassName="text-primary-foreground opacity-75"
+            primaryClassName="text-foreground"
+            secondaryClassName="text-muted-foreground"
           />
         </VStack>
       </Card>
@@ -71,17 +85,7 @@ export function WalletsScreen() {
           </Text>
         </VStack>
       ) : (
-        <VStack space="sm">
-          {activeWallets.map((wallet) => (
-            <WalletCard
-              key={wallet.id}
-              wallet={wallet}
-              settings={settings}
-              hideBalances={hideBalances}
-              onPress={() => router.push(`/account/${wallet.id}`)}
-            />
-          ))}
-        </VStack>
+        renderGrid(activeWallets)
       )}
 
       <Button
@@ -95,19 +99,7 @@ export function WalletsScreen() {
         </ButtonText>
       </Button>
 
-      {showArchived && archivedWallets.length > 0 ? (
-        <VStack space="sm">
-          {archivedWallets.map((wallet) => (
-            <WalletCard
-              key={wallet.id}
-              wallet={wallet}
-              settings={settings}
-              hideBalances={hideBalances}
-              onPress={() => router.push(`/account/${wallet.id}`)}
-            />
-          ))}
-        </VStack>
-      ) : null}
+      {showArchived && archivedWallets.length > 0 ? renderGrid(archivedWallets) : null}
     </ScreenContainer>
   );
 }

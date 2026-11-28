@@ -1,84 +1,120 @@
-import React from 'react';
+import { Image } from "expo-image";
+import { StyleSheet } from "react-native";
 
-import { Badge, BadgeText } from '@/components/ui/badge';
-import { Box } from '@/components/ui/box';
-import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
-import { Pressable } from '@/components/ui/pressable';
-import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
-import { DualMoneyText } from '@/shared/components/DualMoneyText';
-import { getIconComponent } from '@/shared/constants/iconMap';
-import type { AppSettings } from '@/shared/hooks/useSettings';
+import { HStack } from "@/components/ui/hstack";
+import { Pressable } from "@/components/ui/pressable";
+import { Text } from "@/components/ui/text";
+import { DualMoneyText } from "@/shared/components/DualMoneyText";
+import type { AppSettings } from "@/shared/hooks/useSettings";
+import { isLightHexColor, isValidHexColor } from "@/shared/utils/cardColors";
 
-import type { WalletWithBalance } from '../types/wallet.types';
+import type { WalletWithBalance } from "../types/wallet.types";
+import { WalletIcon } from "./WalletIcon";
 
 interface WalletCardProps {
   wallet: WalletWithBalance;
   settings: AppSettings;
   hideBalances?: boolean;
   onPress?: () => void;
+  className?: string;
 }
+
+const LIGHT_INK = {
+  text: "#FAFAFA",
+  muted: "rgba(250, 250, 250, 0.72)",
+  border: "rgba(250, 250, 250, 0.14)",
+};
+
+const DARK_INK = {
+  text: "#0A0A0A",
+  muted: "rgba(10, 10, 10, 0.58)",
+  border: "rgba(10, 10, 10, 0.1)",
+};
 
 export function WalletCard({
   wallet,
   settings,
   hideBalances = false,
   onPress,
+  className = "",
 }: WalletCardProps) {
-  const WalletIcon = getIconComponent(wallet.icon);
+  const hasSkin = Boolean(wallet.skinUri);
+  const hasCustomHex = !hasSkin && isValidHexColor(wallet.color);
+  const ink = hasCustomHex
+    ? isLightHexColor(wallet.color)
+      ? DARK_INK
+      : LIGHT_INK
+    : null;
+
+  const inkColor = ink?.text;
+  const mutedInkColor = ink?.muted;
 
   return (
     <Pressable
       onPress={onPress}
-      className="rounded-2xl border border-border bg-card p-4 data-[active=true]:bg-muted"
+      style={[
+        { aspectRatio: 1.586 },
+        hasCustomHex
+          ? { backgroundColor: wallet.color, borderColor: ink?.border }
+          : undefined,
+      ]}
+      className={`justify-between overflow-hidden rounded-3xl border p-6 data-[active=true]:opacity-85 ${
+        hasSkin
+          ? "border-transparent"
+          : hasCustomHex
+            ? ""
+            : "border-border bg-card"
+      } ${className}`}
     >
-      <HStack space="md" className="items-center justify-between">
-        <HStack space="md" className="flex-1 items-center pr-2">
-          <Box className="h-11 w-11 items-center justify-center rounded-full bg-muted">
-            <Icon as={WalletIcon} size="lg" className="text-foreground" />
-          </Box>
-          <VStack space="xs" className="flex-1">
+      {hasSkin && wallet.skinUri ? (
+        <Image
+          source={{ uri: wallet.skinUri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+        />
+      ) : (
+        <>
+          <HStack space="sm" className="items-center">
+            <WalletIcon
+              icon={wallet.icon}
+              iconSize="md"
+              emojiSize="xl"
+              colorStyle={inkColor ? { color: inkColor } : undefined}
+            />
             <Text
-              size="md"
+              size="lg"
               bold
               strikeThrough={wallet.isArchived}
               isTruncated
               numberOfLines={1}
+              style={inkColor ? { color: inkColor } : undefined}
               className={
-                wallet.isArchived ? 'text-muted-foreground' : 'text-foreground'
+                inkColor
+                  ? "flex-1"
+                  : wallet.isArchived
+                    ? "flex-1 text-muted-foreground"
+                    : "flex-1 text-foreground"
               }
             >
               {wallet.name}
             </Text>
-            <HStack space="xs" className="flex-wrap items-center">
-              <Text size="xs" className="capitalize text-muted-foreground">
-                {wallet.type} · {wallet.currencyCode}
-              </Text>
-              {!wallet.includeInTotal ? (
-                <Badge variant="secondary">
-                  <BadgeText>Excluded</BadgeText>
-                </Badge>
-              ) : null}
-              {wallet.isArchived ? (
-                <Badge variant="outline">
-                  <BadgeText>Archived</BadgeText>
-                </Badge>
-              ) : null}
-            </HStack>
-          </VStack>
-        </HStack>
+          </HStack>
 
-        <DualMoneyText
-          amountMinor={wallet.currentBalanceMinor}
-          currencySymbol={wallet.currencyCode}
-          currencyDecimals={wallet.currencyDecimals}
-          settings={settings}
-          hideBalances={hideBalances}
-          align="right"
-          primarySize="md"
-        />
-      </HStack>
+          <DualMoneyText
+            amountMinor={wallet.currentBalanceMinor}
+            currencySymbol={wallet.currencyCode}
+            currencyDecimals={wallet.currencyDecimals}
+            settings={settings}
+            hideBalances={hideBalances}
+            align="left"
+            primarySize="xl"
+            primaryStyle={inkColor ? { color: inkColor } : undefined}
+            secondaryStyle={
+              mutedInkColor ? { color: mutedInkColor } : undefined
+            }
+          />
+        </>
+      )}
     </Pressable>
   );
 }

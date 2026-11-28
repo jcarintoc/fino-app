@@ -65,27 +65,40 @@ function mapDetailRow(row: TransactionDetailRow): TransactionWithDetails {
   };
 }
 
+const DETAIL_SELECT = `
+SELECT
+  t.*,
+  a.name AS account_name,
+  a.currency_code AS account_currency_code,
+  a.currency_decimals AS account_currency_decimals,
+  ta.name AS to_account_name,
+  ta.currency_code AS to_account_currency_code,
+  ta.currency_decimals AS to_account_currency_decimals,
+  c.name AS category_name,
+  c.icon AS category_icon,
+  c.color AS category_color
+FROM transactions t
+JOIN accounts a ON a.id = t.account_id
+LEFT JOIN accounts ta ON ta.id = t.to_account_id
+LEFT JOIN categories c ON c.id = t.category_id
+`;
+
 export const transactionRepo = {
   async listRecent(limit = 200): Promise<TransactionWithDetails[]> {
     const db = await getDb();
     const rows = await db.getAllAsync<TransactionDetailRow>(
-      `SELECT
-        t.*,
-        a.name AS account_name,
-        a.currency_code AS account_currency_code,
-        a.currency_decimals AS account_currency_decimals,
-        ta.name AS to_account_name,
-        ta.currency_code AS to_account_currency_code,
-        ta.currency_decimals AS to_account_currency_decimals,
-        c.name AS category_name,
-        c.icon AS category_icon,
-        c.color AS category_color
-      FROM transactions t
-      JOIN accounts a ON a.id = t.account_id
-      LEFT JOIN accounts ta ON ta.id = t.to_account_id
-      LEFT JOIN categories c ON c.id = t.category_id
-      ORDER BY t.transacted_at DESC, t.created_at DESC
-      LIMIT ?;`,
+      `${DETAIL_SELECT} ORDER BY t.transacted_at DESC, t.created_at DESC LIMIT ?;`,
+      limit,
+    );
+    return rows.map(mapDetailRow);
+  },
+
+  async listByAccount(accountId: string, limit = 50): Promise<TransactionWithDetails[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<TransactionDetailRow>(
+      `${DETAIL_SELECT} WHERE t.account_id = ? OR t.to_account_id = ? ORDER BY t.transacted_at DESC, t.created_at DESC LIMIT ?;`,
+      accountId,
+      accountId,
       limit,
     );
     return rows.map(mapDetailRow);

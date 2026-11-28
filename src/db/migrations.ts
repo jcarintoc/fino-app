@@ -96,6 +96,13 @@ export async function initializeDatabase(): Promise<void> {
       });
     }
 
+    if (currentVersion < 3) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync('ALTER TABLE accounts ADD COLUMN skin_uri TEXT NULL;');
+        await db.execAsync('PRAGMA user_version = 3;');
+      });
+    }
+
     await seedDatabase(db);
   })();
 

@@ -19,6 +19,7 @@ interface AccountRow {
   initial_balance_minor: number;
   icon: string;
   color: string;
+  skin_uri?: string | null;
   include_in_total: number;
   is_archived: number;
   created_at: string;
@@ -143,8 +144,8 @@ export const backupService = {
       for (const a of accounts) {
         await db.runAsync(
           `INSERT INTO accounts (
-            id, name, type, currency_code, currency_decimals, initial_balance_minor, icon, color, include_in_total, is_archived, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            id, name, type, currency_code, currency_decimals, initial_balance_minor, icon, color, skin_uri, include_in_total, is_archived, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           a.id,
           a.name,
           a.type,
@@ -157,6 +158,7 @@ export const backupService = {
           a.initial_balance_minor,
           a.icon,
           a.color,
+          a.skin_uri ?? null,
           a.include_in_total,
           a.is_archived,
           a.created_at,

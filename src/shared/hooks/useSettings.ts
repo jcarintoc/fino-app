@@ -34,6 +34,7 @@ const INITIAL_SETTINGS: AppSettings = {
 };
 
 const AUTO_SYNC_INTERVAL_MS = 12 * 60 * 60 * 1000;
+let syncInFlight: Promise<boolean> | null = null;
 
 /**
  * Shared reactive hook for app_settings (primary & secondary currency, FX rate, balance masking, last wallet).
@@ -108,14 +109,15 @@ export function useSettings() {
       const fromSym = baseSymbol ?? settings.currencySymbol;
       const toSym = targetSymbol ?? settings.secondaryCurrencySymbol;
       if (!toSym) return false;
+      if (syncInFlight) return syncInFlight;
 
       setSyncingRate(true);
-      try {
-        const result = await fetchExchangeRates(fromSym, toSym);
-        if (!result) return false;
+      syncInFlight = (async () => {
+        try {
+          const result = await fetchExchangeRates(fromSym, toSym);
+          if (!result) return false;
 
-        const db = await getDb();
-        await db.withTransactionAsync(async () => {
+          const db = await getDb();
           const pairs: [string, string][] = [
             ['exchange_rate', String(result.rate)],
             ['exchange_rate_updated_at', result.updatedAt],
@@ -128,12 +130,15 @@ export function useSettings() {
               v,
             );
           }
-        });
-        dbEvents.emit('settings');
-        return true;
-      } finally {
-        setSyncingRate(false);
-      }
+          dbEvents.emit('settings');
+          return true;
+        } finally {
+          syncInFlight = null;
+          setSyncingRate(false);
+        }
+      })();
+
+      return syncInFlight;
     },
     [settings.currencySymbol, settings.secondaryCurrencySymbol],
   );

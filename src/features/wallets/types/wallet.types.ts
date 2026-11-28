@@ -9,6 +9,7 @@ export interface Wallet {
   initialBalanceMinor: number;
   icon: string;
   color: string;
+  skinUri: string | null;
   includeInTotal: boolean;
   isArchived: boolean;
   createdAt: string;
@@ -27,6 +28,7 @@ export interface CreateWalletInput {
   initialBalanceMinor: number;
   icon: string;
   color: string;
+  skinUri: string | null;
   includeInTotal: boolean;
 }
 

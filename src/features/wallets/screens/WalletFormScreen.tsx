@@ -1,59 +1,98 @@
-import { IconX } from '@tabler/icons-react-native';
-import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { IconPhoto, IconTrash, IconX } from "@tabler/icons-react-native";
+import * as Crypto from "expo-crypto";
+import * as DocumentPicker from "expo-document-picker";
+import { Directory, File, Paths } from "expo-file-system";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
 
-import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Box } from "@/components/ui/box";
+import {
+  Button,
+  ButtonIcon,
+  ButtonSpinner,
+  ButtonText,
+} from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   FormControl,
   FormControlLabel,
   FormControlLabelText,
-} from '@/components/ui/form-control';
-import { Heading } from '@/components/ui/heading';
-import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
-import { Input, InputField } from '@/components/ui/input';
-import { Pressable } from '@/components/ui/pressable';
-import { Switch } from '@/components/ui/switch';
-import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
-import { ScreenContainer } from '@/shared/components/ScreenContainer';
-import { DEFAULT_ENTITY_COLOR, ICON_MAP, type IconKey } from '@/shared/constants/iconMap';
-import { useSettings } from '@/shared/hooks/useSettings';
-import { CURRENCY_PRESETS, getDefaultCurrencyDecimals } from '@/shared/utils/currency';
-import { parseMoneyToMinor } from '@/shared/utils/money';
+} from "@/components/ui/form-control";
+import { Heading } from "@/components/ui/heading";
+import { HStack } from "@/components/ui/hstack";
+import { Input, InputField } from "@/components/ui/input";
+import { Pressable } from "@/components/ui/pressable";
+import { Switch } from "@/components/ui/switch";
+import { Text } from "@/components/ui/text";
+import { VStack } from "@/components/ui/vstack";
+import { ScreenContainer } from "@/shared/components/ScreenContainer";
+import { DEFAULT_ENTITY_COLOR, ICON_MAP } from "@/shared/constants/iconMap";
+import { useSettings } from "@/shared/hooks/useSettings";
+import { CARD_COLOR_PRESETS, isValidHexColor } from "@/shared/utils/cardColors";
+import {
+  CURRENCY_PRESETS,
+  getDefaultCurrencyDecimals,
+} from "@/shared/utils/currency";
+import { formatMoney, parseMoneyToMinor } from "@/shared/utils/money";
 
-import { walletRepo } from '../api/walletRepo';
-import type { AccountType } from '../types/wallet.types';
+import { walletRepo } from "../api/walletRepo";
+import { WalletCard } from "../components/WalletCard";
+import { WalletIcon } from "../components/WalletIcon";
+import type { AccountType, WalletWithBalance } from "../types/wallet.types";
 
 interface WalletFormScreenProps {
   accountId?: string;
 }
 
 const ACCOUNT_TYPES: { key: AccountType; label: string }[] = [
-  { key: 'cash', label: 'Cash' },
-  { key: 'bank', label: 'Bank' },
-  { key: 'card', label: 'Card' },
-  { key: 'ewallet', label: 'E-Wallet' },
-  { key: 'savings', label: 'Savings' },
+  { key: "cash", label: "Cash" },
+  { key: "bank", label: "Bank" },
+  { key: "card", label: "Card" },
+  { key: "ewallet", label: "E-Wallet" },
+  { key: "savings", label: "Savings" },
 ];
 
-const WALLET_ICONS: IconKey[] = ['cash', 'bank', 'card', 'wallet', 'piggy', 'home'];
+const WALLET_EMOJIS = [
+  "💳",
+  "🏦",
+  "💵",
+  "🪙",
+  "💰",
+  "🇦🇪",
+  "🇵🇭",
+  "🇺🇸",
+  "🛍️",
+  "✈️",
+  "🏠",
+  "📱",
+];
 
 export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
-  const isEditing = Boolean(accountId && accountId !== 'new');
+  const isEditing = Boolean(accountId && accountId !== "new");
   const { settings } = useSettings();
 
-  const [name, setName] = useState('');
-  const [type, setType] = useState<AccountType>('cash');
-  const [selectedCurrencyCode, setSelectedCurrencyCode] = useState<string | null>(null);
-  const [selectedCurrencyDecimals, setSelectedCurrencyDecimals] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const [type, setType] = useState<AccountType>("cash");
+  const [selectedCurrencyCode, setSelectedCurrencyCode] = useState<
+    string | null
+  >(null);
+  const [selectedCurrencyDecimals, setSelectedCurrencyDecimals] = useState<
+    number | null
+  >(null);
   const currencyCode = selectedCurrencyCode ?? settings.currencySymbol;
-  const currencyDecimals = selectedCurrencyDecimals ?? settings.currencyDecimals;
-  const [customCurrency, setCustomCurrency] = useState('');
-  const [initialBalanceText, setInitialBalanceText] = useState('0');
-  const [icon, setIcon] = useState<IconKey>('cash');
+  const currencyDecimals =
+    selectedCurrencyDecimals ?? settings.currencyDecimals;
+  const [customCurrency, setCustomCurrency] = useState("");
+  const [initialBalanceText, setInitialBalanceText] = useState("0");
+  const [loadedInitialMinor, setLoadedInitialMinor] = useState(0);
+  const [loadedCurrentMinor, setLoadedCurrentMinor] = useState<number | null>(
+    null,
+  );
+  const [icon, setIcon] = useState("💳");
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [color, setColor] = useState<string>(DEFAULT_ENTITY_COLOR);
+  const [customColorHex, setCustomColorHex] = useState("");
+  const [skinUri, setSkinUri] = useState<string | null>(null);
   const [includeInTotal, setIncludeInTotal] = useState(true);
   const [isArchived, setIsArchived] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,14 +105,34 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
       setType(wallet.type);
       setSelectedCurrencyCode(wallet.currencyCode);
       setSelectedCurrencyDecimals(wallet.currencyDecimals);
-      const major = wallet.initialBalanceMinor / Math.pow(10, wallet.currencyDecimals);
+      setLoadedInitialMinor(wallet.initialBalanceMinor);
+      setLoadedCurrentMinor(wallet.currentBalanceMinor);
+      const major =
+        wallet.initialBalanceMinor / Math.pow(10, wallet.currencyDecimals);
       setInitialBalanceText(String(major));
-      if (wallet.icon in ICON_MAP) setIcon(wallet.icon as IconKey);
+      setIcon(wallet.icon || "💳");
       setColor(wallet.color);
+      setSkinUri(wallet.skinUri);
       setIncludeInTotal(wallet.includeInTotal);
       setIsArchived(wallet.isArchived);
     });
   }, [accountId, isEditing]);
+
+  async function handlePickSkin() {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["image/*"],
+      copyToCacheDirectory: true,
+    });
+    if (result.canceled || !result.assets[0]) return;
+
+    const skinsDir = new Directory(Paths.document, "wallet-skins");
+    if (!skinsDir.exists) {
+      skinsDir.create({ intermediates: true });
+    }
+    const destFile = new File(skinsDir, `${Crypto.randomUUID()}.jpg`);
+    new File(result.assets[0].uri).copy(destFile);
+    setSkinUri(destFile.uri);
+  }
 
   async function handleSave() {
     const trimmed = name.trim();
@@ -91,6 +150,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
           initialBalanceMinor: minor,
           icon,
           color,
+          skinUri,
           includeInTotal,
           isArchived,
         });
@@ -103,6 +163,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
           initialBalanceMinor: minor,
           icon,
           color,
+          skinUri,
           includeInTotal,
         });
       }
@@ -112,11 +173,35 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
     }
   }
 
+  const parsedInitialMinor =
+    parseMoneyToMinor(initialBalanceText, currencyDecimals) ?? 0;
+  const previewCurrentMinor =
+    loadedCurrentMinor !== null
+      ? loadedCurrentMinor + (parsedInitialMinor - loadedInitialMinor)
+      : parsedInitialMinor;
+
+  const previewWallet: WalletWithBalance = {
+    id: accountId ?? "preview",
+    name: name.trim() || "Card Preview",
+    type,
+    currencyCode,
+    currencyDecimals,
+    initialBalanceMinor: parsedInitialMinor,
+    currentBalanceMinor: previewCurrentMinor,
+    icon,
+    color,
+    skinUri,
+    includeInTotal,
+    isArchived,
+    createdAt: "",
+    updatedAt: "",
+  };
+
   return (
     <ScreenContainer scrollable contentClassName="gap-4">
       <HStack className="items-center justify-between">
         <Heading size="xl" bold className="text-foreground">
-          {isEditing ? 'Edit Wallet' : 'New Wallet'}
+          {isEditing ? "Edit Wallet" : "New Wallet"}
         </Heading>
         <Button
           variant="ghost"
@@ -128,19 +213,92 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
         </Button>
       </HStack>
 
+      <WalletCard wallet={previewWallet} settings={settings} />
+
+      <HStack space="sm">
+        <Button
+          variant="outline"
+          size="sm"
+          onPress={() => void handlePickSkin()}
+          className="flex-1 rounded-xl"
+        >
+          <ButtonIcon as={IconPhoto} />
+          <ButtonText>
+            {skinUri ? "Change Card Image" : "Upload Card Image"}
+          </ButtonText>
+        </Button>
+        {skinUri ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => setSkinUri(null)}
+            className="rounded-xl"
+          >
+            <ButtonIcon as={IconTrash} className="text-destructive" />
+            <ButtonText className="text-destructive">Remove</ButtonText>
+          </Button>
+        ) : null}
+      </HStack>
+
       <FormControl>
         <FormControlLabel>
           <FormControlLabelText className="text-xs font-medium text-muted-foreground">
             Wallet Name
           </FormControlLabelText>
         </FormControlLabel>
-        <Input className="h-11 rounded-xl bg-card">
-          <InputField
-            value={name}
-            onChangeText={setName}
-            placeholder="e.g. Main Debit"
-          />
-        </Input>
+        <HStack space="sm" className="items-center">
+          <Pressable
+            onPress={() => setShowEmojiPicker((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel="Choose wallet emoji"
+            className={`h-11 w-11 items-center justify-center rounded-xl border data-[active=true]:opacity-80 ${
+              showEmojiPicker ? "border-primary bg-accent" : "border-border bg-card"
+            }`}
+          >
+            <WalletIcon icon={icon} iconSize="lg" emojiSize="xl" />
+          </Pressable>
+          <Input className="h-11 flex-1 rounded-xl bg-card">
+            <InputField
+              value={name}
+              onChangeText={setName}
+              placeholder="e.g. Main Debit"
+            />
+          </Input>
+        </HStack>
+
+        {showEmojiPicker ? (
+          <Card size="sm" className="mt-2 gap-2.5 rounded-2xl p-3">
+            <Box className="flex-row flex-wrap gap-2">
+              {WALLET_EMOJIS.map((emoji) => {
+                const active = icon === emoji;
+                return (
+                  <Pressable
+                    key={emoji}
+                    onPress={() => {
+                      setIcon(emoji);
+                      setShowEmojiPicker(false);
+                    }}
+                    className={`h-10 w-10 items-center justify-center rounded-xl border ${
+                      active ? "border-primary bg-accent" : "border-border bg-background"
+                    }`}
+                  >
+                    <Text size="lg">{emoji}</Text>
+                  </Pressable>
+                );
+              })}
+            </Box>
+            <Input className="h-10 rounded-xl bg-background">
+              <InputField
+                value={icon in ICON_MAP || WALLET_EMOJIS.includes(icon) ? "" : icon}
+                onChangeText={(val) => {
+                  if (val) setIcon(val);
+                }}
+                placeholder="Or pick any emoji from keyboard..."
+                maxLength={4}
+              />
+            </Input>
+          </Card>
+        ) : null}
       </FormControl>
 
       <VStack space="xs">
@@ -155,16 +313,10 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
                 key={item.key}
                 onPress={() => setType(item.key)}
                 className={`rounded-xl border px-3.5 py-2 data-[active=true]:opacity-80 ${
-                  active
-                    ? 'border-primary bg-accent'
-                    : 'border-border bg-card'
+                  active ? "border-primary bg-accent" : "border-border bg-card"
                 }`}
               >
-                <Text
-                  size="xs"
-                  bold
-                  className="text-foreground"
-                >
+                <Text size="xs" bold className="text-foreground">
                   {item.label}
                 </Text>
               </Pressable>
@@ -179,7 +331,8 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
         </Text>
         <HStack space="xs" className="flex-wrap">
           {CURRENCY_PRESETS.map((preset) => {
-            const active = currencyCode === preset.symbol || currencyCode === preset.code;
+            const active =
+              currencyCode === preset.symbol || currencyCode === preset.code;
             return (
               <Pressable
                 key={preset.code}
@@ -188,7 +341,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
                   setSelectedCurrencyDecimals(preset.decimals);
                 }}
                 className={`rounded-xl border px-3.5 py-2 data-[active=true]:opacity-80 ${
-                  active ? 'border-primary bg-accent' : 'border-border bg-card'
+                  active ? "border-primary bg-accent" : "border-border bg-card"
                 }`}
               >
                 <Text size="xs" bold className="text-foreground">
@@ -216,7 +369,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
               if (!trimmed) return;
               setSelectedCurrencyCode(trimmed);
               setSelectedCurrencyDecimals(getDefaultCurrencyDecimals(trimmed));
-              setCustomCurrency('');
+              setCustomCurrency("");
             }}
             className="h-10 rounded-xl"
           >
@@ -239,34 +392,66 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
             placeholder="0.00"
           />
         </Input>
+        {isEditing && loadedCurrentMinor !== null ? (
+          <Text size="2xs" className="mt-1 text-muted-foreground">
+            Current balance: {formatMoney(previewCurrentMinor, currencyCode, currencyDecimals)}
+          </Text>
+        ) : null}
       </FormControl>
 
       <VStack space="sm">
         <Text size="xs" className="font-medium text-muted-foreground">
-          Icon
+          Card Color
         </Text>
         <HStack space="xs" className="flex-wrap">
-          {WALLET_ICONS.map((key) => {
-            const IconComp = ICON_MAP[key];
-            const active = icon === key;
+          {CARD_COLOR_PRESETS.map((preset) => {
+            const active = color.toUpperCase() === preset.key.toUpperCase();
             return (
               <Pressable
-                key={key}
-                onPress={() => setIcon(key)}
-                className={`h-11 w-11 items-center justify-center rounded-xl border data-[active=true]:opacity-80 ${
-                  active
-                    ? 'border-primary bg-primary'
-                    : 'border-border bg-card'
+                key={preset.key}
+                onPress={() => setColor(preset.key)}
+                className={`flex-row items-center gap-2 rounded-xl border px-3 py-2 data-[active=true]:opacity-80 ${
+                  active ? "border-primary bg-accent" : "border-border bg-card"
                 }`}
               >
-                <Icon
-                  as={IconComp}
-                  size="lg"
-                  className={active ? 'text-primary-foreground' : 'text-muted-foreground'}
+                <Box
+                  style={
+                    preset.key !== "default"
+                      ? { backgroundColor: preset.key }
+                      : undefined
+                  }
+                  className={`h-4 w-4 rounded-full border border-border ${
+                    preset.key !== "default" ? "" : "bg-card"
+                  }`}
                 />
+                <Text size="xs" bold className="text-foreground">
+                  {preset.label}
+                </Text>
               </Pressable>
             );
           })}
+        </HStack>
+        <HStack space="sm" className="items-center">
+          <Input className="h-10 flex-1 rounded-xl bg-card">
+            <InputField
+              value={customColorHex}
+              onChangeText={setCustomColorHex}
+              placeholder="Custom hex (e.g. #1E3A8A)"
+              maxLength={7}
+            />
+          </Input>
+          <Button
+            size="sm"
+            variant="outline"
+            isDisabled={!isValidHexColor(customColorHex)}
+            onPress={() => {
+              setColor(customColorHex.trim().toUpperCase());
+              setCustomColorHex("");
+            }}
+            className="h-10 rounded-xl"
+          >
+            <ButtonText>Apply</ButtonText>
+          </Button>
         </HStack>
       </VStack>
 
@@ -280,10 +465,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
               Turn off for savings or emergency funds
             </Text>
           </VStack>
-          <Switch
-            value={includeInTotal}
-            onValueChange={setIncludeInTotal}
-          />
+          <Switch value={includeInTotal} onValueChange={setIncludeInTotal} />
         </HStack>
       </Card>
 
@@ -298,10 +480,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
                 Hides this wallet from quick-log dropdowns
               </Text>
             </VStack>
-            <Switch
-              value={isArchived}
-              onValueChange={setIsArchived}
-            />
+            <Switch value={isArchived} onValueChange={setIsArchived} />
           </HStack>
         </Card>
       ) : null}
@@ -314,7 +493,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
       >
         {saving ? <ButtonSpinner /> : null}
         <ButtonText>
-          {saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Wallet'}
+          {saving ? "Saving..." : isEditing ? "Save Changes" : "Create Wallet"}
         </ButtonText>
       </Button>
     </ScreenContainer>
