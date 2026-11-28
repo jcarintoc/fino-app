@@ -102,6 +102,9 @@ export default function RootLayout() {
             name="account/edit/[id]"
             options={{ presentation: 'modal' }}
           />
+          <Stack.Screen name="settings/currency" />
+          <Stack.Screen name="settings/categories" />
+          <Stack.Screen name="settings/backup" />
         </Stack>
       </ThemeProvider>
     </GluestackUIProvider>

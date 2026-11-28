@@ -8,7 +8,7 @@ import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { DualMoneyText } from "@/shared/components/DualMoneyText";
-import { getIconComponent } from "@/shared/constants/iconMap";
+import { EntityIcon } from "@/shared/components/EntityIcon";
 import type { AppSettings } from "@/shared/hooks/useSettings";
 import { formatTime } from "@/shared/utils/date";
 import { formatMoney } from "@/shared/utils/money";
@@ -49,10 +49,6 @@ export function TransactionRow({
         ? "text-info"
         : "text-destructive";
 
-  const RowIcon = isTransfer
-    ? IconArrowsLeftRight
-    : getIconComponent(transaction.categoryIcon ?? "tag");
-
   return (
     <Pressable
       onPress={onPress}
@@ -60,7 +56,16 @@ export function TransactionRow({
     >
       <HStack space="md" className="relative items-center justify-between">
         <Box className="absolute -top-7 left-1 h-8 w-8 items-center justify-center rounded-lg outline outline-border bg-card ring-5 ring-background">
-          <Icon as={RowIcon} size="sm" className="text-foreground" />
+          {isTransfer ? (
+            <Icon as={IconArrowsLeftRight} size="sm" className="text-foreground" />
+          ) : (
+            <EntityIcon
+              icon={transaction.categoryIcon ?? "tag"}
+              fallbackEmoji="🏷️"
+              iconSize="sm"
+              emojiSize="md"
+            />
+          )}
         </Box>
         <HStack space="md" className="flex-1 items-center pr-2 pt-4">
           <VStack className="flex-1">

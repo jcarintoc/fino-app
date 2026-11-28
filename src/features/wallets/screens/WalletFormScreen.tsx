@@ -25,6 +25,7 @@ import { Pressable } from "@/components/ui/pressable";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
+import { EntityIcon } from "@/shared/components/EntityIcon";
 import { ScreenContainer } from "@/shared/components/ScreenContainer";
 import { DEFAULT_ENTITY_COLOR, ICON_MAP } from "@/shared/constants/iconMap";
 import { useSettings } from "@/shared/hooks/useSettings";
@@ -37,7 +38,6 @@ import { formatMoney, parseMoneyToMinor } from "@/shared/utils/money";
 
 import { walletRepo } from "../api/walletRepo";
 import { WalletCard } from "../components/WalletCard";
-import { WalletIcon } from "../components/WalletIcon";
 import type { AccountType, WalletWithBalance } from "../types/wallet.types";
 
 interface WalletFormScreenProps {
@@ -255,7 +255,7 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
               showEmojiPicker ? "border-primary bg-accent" : "border-border bg-card"
             }`}
           >
-            <WalletIcon icon={icon} iconSize="lg" emojiSize="xl" />
+            <EntityIcon icon={icon} iconSize="lg" emojiSize="xl" />
           </Pressable>
           <Input className="h-11 flex-1 rounded-xl bg-card">
             <InputField

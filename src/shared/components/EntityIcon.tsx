@@ -5,21 +5,23 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { getIconComponent, ICON_MAP, type IconKey } from '@/shared/constants/iconMap';
 
-interface WalletIconProps {
+interface EntityIconProps {
   icon: string;
+  fallbackEmoji?: string;
   iconSize?: 'xs' | 'sm' | 'md' | 'lg';
   emojiSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   colorStyle?: TextStyle;
   className?: string;
 }
 
-export function WalletIcon({
+export function EntityIcon({
   icon,
+  fallbackEmoji = '💳',
   iconSize = 'md',
   emojiSize = 'xl',
   colorStyle,
   className = 'text-foreground',
-}: WalletIconProps) {
+}: EntityIconProps) {
   if (icon in ICON_MAP) {
     return (
       <Icon
@@ -30,5 +32,5 @@ export function WalletIcon({
       />
     );
   }
-  return <Text size={emojiSize}>{icon || '💳'}</Text>;
+  return <Text size={emojiSize}>{icon || fallbackEmoji}</Text>;
 }

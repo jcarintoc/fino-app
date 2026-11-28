@@ -1,3 +1,4 @@
+import { IconDownload, IconUpload } from '@tabler/icons-react-native';
 import React, { useState } from 'react';
 
 import {
@@ -9,11 +10,9 @@ import {
   AlertDialogHeader,
 } from '@/components/ui/alert-dialog';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Heading } from '@/components/ui/heading';
-import { HStack } from '@/components/ui/hstack';
 import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
+import { SettingsGroup, SettingsRow } from '@/features/settings/components/SettingsList';
 
 import { backupService, type BackupPayload } from './backupService';
 
@@ -83,49 +82,36 @@ export function BackupControls() {
   const counts = pendingBackup?.data;
 
   return (
-    <Card className="rounded-2xl">
-      <VStack space="md">
-        <VStack space="xs">
-          <Heading size="md" className="text-foreground">
-            Backup & Restore
-          </Heading>
-          <Text size="xs" className="text-muted-foreground">
-            Save a copy of your wallets, categories, and entries so you can move to a new phone anytime.
-          </Text>
-        </VStack>
+    <>
+      <SettingsGroup
+        title="Local Data"
+        footer={
+          status?.message ??
+          'Save a portable copy of your wallets, categories, and entries to move to another phone anytime.'
+        }
+      >
+        <SettingsRow
+          icon={IconUpload}
+          label="Export Backup"
+          subtitle="Save or share a JSON copy"
+          disabled={busy}
+          trailing={busy ? <ButtonSpinner /> : undefined}
+          onPress={() => void handleExport()}
+        />
+        <SettingsRow
+          icon={IconDownload}
+          label="Restore from File"
+          subtitle="Replace data on this device"
+          disabled={busy}
+          onPress={() => void handleRestore()}
+        />
+      </SettingsGroup>
 
-        <HStack space="sm">
-          <Button
-            size="default"
-            onPress={handleExport}
-            isDisabled={busy}
-            className="flex-1 rounded-xl"
-          >
-            {busy ? <ButtonSpinner /> : null}
-            <ButtonText>Export Backup</ButtonText>
-          </Button>
-          <Button
-            size="default"
-            variant="secondary"
-            onPress={handleRestore}
-            isDisabled={busy}
-            className="flex-1 rounded-xl"
-          >
-            <ButtonText>Restore</ButtonText>
-          </Button>
-        </HStack>
-
-        {status ? (
-          <Text
-            size="xs"
-            className={`font-medium ${
-              status.isError ? 'text-destructive' : 'text-primary'
-            }`}
-          >
-            {status.message}
-          </Text>
-        ) : null}
-      </VStack>
+      {status?.isError ? (
+        <Text size="xs" className="px-1 font-medium text-destructive">
+          {status.message}
+        </Text>
+      ) : null}
 
       <AlertDialog
         isOpen={Boolean(pendingBackup)}
@@ -168,6 +154,6 @@ export function BackupControls() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </>
   );
 }

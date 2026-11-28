@@ -5,11 +5,11 @@ import { HStack } from "@/components/ui/hstack";
 import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import { DualMoneyText } from "@/shared/components/DualMoneyText";
+import { EntityIcon } from "@/shared/components/EntityIcon";
 import type { AppSettings } from "@/shared/hooks/useSettings";
 import { isLightHexColor, isValidHexColor } from "@/shared/utils/cardColors";
 
 import type { WalletWithBalance } from "../types/wallet.types";
-import { WalletIcon } from "./WalletIcon";
 
 interface WalletCardProps {
   wallet: WalletWithBalance;
@@ -75,7 +75,7 @@ export function WalletCard({
       ) : (
         <>
           <HStack space="sm" className="items-center">
-            <WalletIcon
+            <EntityIcon
               icon={wallet.icon}
               iconSize="md"
               emojiSize="xl"

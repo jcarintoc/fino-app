@@ -5,9 +5,9 @@ import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { ScrollView } from '@/components/ui/scroll-view';
 import { Text } from '@/components/ui/text';
+import { EntityIcon } from '@/shared/components/EntityIcon';
 
 import { useWallets } from '../hooks/useWallets';
-import { WalletIcon } from './WalletIcon';
 
 interface WalletPickerProps {
   selectedId: string | null;
@@ -61,7 +61,7 @@ export function WalletPicker({
                     active ? 'bg-primary' : 'bg-muted'
                   }`}
                 >
-                  <WalletIcon
+                  <EntityIcon
                     icon={wallet.icon}
                     iconSize="xs"
                     emojiSize="xs"

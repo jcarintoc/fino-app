@@ -2,13 +2,12 @@ import React from 'react';
 
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Progress, ProgressFilledTrack } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { DualMoneyText } from '@/shared/components/DualMoneyText';
-import { getIconComponent } from '@/shared/constants/iconMap';
+import { EntityIcon } from '@/shared/components/EntityIcon';
 import type { AppSettings } from '@/shared/hooks/useSettings';
 
 import type { CategoryBreakdownItem } from '../api/analyticsRepo';
@@ -26,8 +25,6 @@ export function CategoryProgressBar({
   selected,
   onPress,
 }: CategoryProgressBarProps) {
-  const CategoryIcon = getIconComponent(item.categoryIcon);
-
   return (
     <Pressable
       onPress={onPress}
@@ -45,9 +42,11 @@ export function CategoryProgressBar({
                 selected ? 'bg-primary' : 'bg-muted'
               }`}
             >
-              <Icon
-                as={CategoryIcon}
-                size="sm"
+              <EntityIcon
+                icon={item.categoryIcon}
+                fallbackEmoji="🏷️"
+                iconSize="sm"
+                emojiSize="md"
                 className={selected ? 'text-primary-foreground' : 'text-foreground'}
               />
             </Box>

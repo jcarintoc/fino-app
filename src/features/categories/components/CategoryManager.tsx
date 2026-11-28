@@ -4,41 +4,44 @@ import React, { useState } from 'react';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { DEFAULT_ENTITY_COLOR, ICON_MAP, getIconComponent, type IconKey } from '@/shared/constants/iconMap';
+import { SettingsGroup } from '@/features/settings/components/SettingsList';
+import { EntityIcon } from '@/shared/components/EntityIcon';
+import { DEFAULT_ENTITY_COLOR, ICON_MAP } from '@/shared/constants/iconMap';
 
 import { categoryRepo } from '../api/categoryRepo';
 import { useCategories } from '../hooks/useCategories';
 import type { CategoryType } from '../types/category.types';
 
-const CATEGORY_ICONS: IconKey[] = [
-  'food',
-  'groceries',
-  'transport',
-  'bills',
-  'shopping',
-  'health',
-  'entertainment',
-  'salary',
-  'freelance',
-  'gift',
-  'home',
-  'tag',
+const CATEGORY_EMOJIS = [
+  '🍔',
+  '🛒',
+  '🚗',
+  '⚡',
+  '🛍️',
+  '💊',
+  '🎮',
+  '💼',
+  '💻',
+  '🎁',
+  '🏠',
+  '🏷️',
 ];
 
 export function CategoryManager() {
   const [activeType, setActiveType] = useState<CategoryType>('expense');
   const [showAdd, setShowAdd] = useState(false);
   const [name, setName] = useState('');
-  const [icon, setIcon] = useState<IconKey>('tag');
+  const [icon, setIcon] = useState('🏷️');
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
   const { categories } = useCategories({ type: activeType, includeArchived: true });
+  const activeCategories = categories.filter((c) => !c.isArchived);
+  const archivedCategories = categories.filter((c) => c.isArchived);
 
   async function handleAdd() {
     const trimmed = name.trim();
@@ -50,28 +53,70 @@ export function CategoryManager() {
       color: DEFAULT_ENTITY_COLOR,
     });
     setName('');
+    setIcon('🏷️');
+    setShowEmojiPicker(false);
     setShowAdd(false);
   }
 
-  return (
-    <Card className="rounded-2xl">
-      <VStack space="md">
-        <HStack className="items-center justify-between">
-          <Heading size="md" className="text-foreground">
-            Categories
-          </Heading>
-          <Button
-            size="sm"
-            variant={showAdd ? 'outline' : 'secondary'}
-            onPress={() => setShowAdd((v) => !v)}
-            className="rounded-lg"
-          >
-            {!showAdd ? <ButtonIcon as={IconPlus} /> : null}
-            <ButtonText>{showAdd ? 'Cancel' : 'Add'}</ButtonText>
-          </Button>
-        </HStack>
+  function renderCategoryGroup(title: string, list: typeof categories, emptyText?: string) {
+    return (
+      <SettingsGroup title={title}>
+        {list.length === 0 && emptyText ? (
+          <Box className="px-4 py-5">
+            <Text size="sm" className="text-center text-muted-foreground">
+              {emptyText}
+            </Text>
+          </Box>
+        ) : (
+          list.map((cat) => (
+            <HStack key={cat.id} className="min-h-[54px] items-center justify-between px-4 py-2.5">
+              <HStack space="md" className="flex-1 items-center pr-2">
+                <Box className="h-8 w-8 items-center justify-center rounded-lg bg-muted">
+                  <EntityIcon
+                    icon={cat.icon}
+                    fallbackEmoji="🏷️"
+                    iconSize="sm"
+                    emojiSize="md"
+                  />
+                </Box>
+                <Text
+                  size="sm"
+                  isTruncated
+                  numberOfLines={1}
+                  className={`font-medium ${
+                    cat.isArchived ? 'text-muted-foreground' : 'text-foreground'
+                  }`}
+                >
+                  {cat.name}
+                </Text>
+              </HStack>
 
-        <Box className="rounded-xl bg-muted p-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                onPress={() => categoryRepo.setArchived(cat.id, !cat.isArchived)}
+                accessibilityLabel={
+                  cat.isArchived ? 'Restore category' : 'Archive category'
+                }
+              >
+                <ButtonIcon
+                  as={cat.isArchived ? IconArchiveOff : IconArchive}
+                  className={
+                    cat.isArchived ? 'text-primary' : 'text-muted-foreground'
+                  }
+                />
+              </Button>
+            </HStack>
+          ))
+        )}
+      </SettingsGroup>
+    );
+  }
+
+  return (
+    <VStack space="lg">
+      <HStack space="sm" className="items-center">
+        <Box className="flex-1 rounded-xl bg-muted p-1">
           <HStack space="xs">
             {(['expense', 'income'] as const).map((type) => {
               const active = activeType === type;
@@ -98,100 +143,96 @@ export function CategoryManager() {
           </HStack>
         </Box>
 
-        {showAdd ? (
-          <Box className="rounded-xl border border-border p-3">
-            <VStack space="md">
-              <Input className="h-10 rounded-xl bg-background">
-                <InputField
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="Category name"
-                />
-              </Input>
+        <Button
+          size="sm"
+          variant={showAdd ? 'outline' : 'default'}
+          onPress={() => setShowAdd((v) => !v)}
+          className="h-9 rounded-xl px-3"
+        >
+          {!showAdd ? <ButtonIcon as={IconPlus} /> : null}
+          <ButtonText>{showAdd ? 'Cancel' : 'Add'}</ButtonText>
+        </Button>
+      </HStack>
 
-              <HStack space="xs" className="flex-wrap">
-                {CATEGORY_ICONS.map((key) => {
-                  const IconComp = ICON_MAP[key];
-                  const selected = icon === key;
+      {showAdd ? (
+        <Card size="sm" className="gap-3 rounded-2xl p-4">
+          <HStack space="sm" className="items-center">
+            <Pressable
+              onPress={() => setShowEmojiPicker((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel="Choose category emoji"
+              className={`h-11 w-11 items-center justify-center rounded-xl border ${
+                showEmojiPicker ? 'border-primary bg-accent' : 'border-border bg-background'
+              }`}
+            >
+              <EntityIcon icon={icon} fallbackEmoji="🏷️" iconSize="lg" emojiSize="xl" />
+            </Pressable>
+            <Input className="h-11 flex-1 rounded-xl bg-background">
+              <InputField
+                value={name}
+                onChangeText={setName}
+                placeholder="Category name"
+              />
+            </Input>
+          </HStack>
+
+          {showEmojiPicker ? (
+            <VStack space="sm" className="rounded-xl border border-border bg-background p-3">
+              <Box className="flex-row flex-wrap gap-2">
+                {CATEGORY_EMOJIS.map((emoji) => {
+                  const active = icon === emoji;
                   return (
                     <Pressable
-                      key={key}
-                      onPress={() => setIcon(key)}
-                      className={`h-9 w-9 items-center justify-center rounded-lg border data-[active=true]:opacity-80 ${
-                        selected
-                          ? 'border-primary bg-primary/10'
-                          : 'border-border bg-card'
+                      key={emoji}
+                      onPress={() => {
+                        setIcon(emoji);
+                        setShowEmojiPicker(false);
+                      }}
+                      className={`h-10 w-10 items-center justify-center rounded-xl border ${
+                        active ? 'border-primary bg-accent' : 'border-border bg-card'
                       }`}
                     >
-                      <Icon
-                        as={IconComp}
-                        size="md"
-                        className={selected ? 'text-primary' : 'text-muted-foreground'}
-                      />
+                      <Text size="lg">{emoji}</Text>
                     </Pressable>
                   );
                 })}
-              </HStack>
-
-              <Button
-                size="default"
-                onPress={handleAdd}
-                isDisabled={!name.trim()}
-                className="w-full rounded-xl"
-              >
-                <ButtonText>Save Category</ButtonText>
-              </Button>
-            </VStack>
-          </Box>
-        ) : null}
-
-        <VStack space="xs">
-          {categories.map((cat) => {
-            const IconComp = getIconComponent(cat.icon);
-            return (
-              <Box
-                key={cat.id}
-                className="rounded-xl bg-muted/60 px-3 py-2.5"
-              >
-                <HStack className="items-center justify-between">
-                  <HStack space="sm" className="flex-1 items-center pr-2">
-                    <Box className="h-8 w-8 items-center justify-center rounded-full bg-muted">
-                      <Icon as={IconComp} size="sm" className="text-foreground" />
-                    </Box>
-                    <Text
-                      size="sm"
-                      strikeThrough={cat.isArchived}
-                      isTruncated
-                      numberOfLines={1}
-                      className={`font-medium ${
-                        cat.isArchived ? 'text-muted-foreground' : 'text-foreground'
-                      }`}
-                    >
-                      {cat.name}
-                    </Text>
-                  </HStack>
-
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onPress={() => categoryRepo.setArchived(cat.id, !cat.isArchived)}
-                    accessibilityLabel={
-                      cat.isArchived ? 'Unarchive category' : 'Archive category'
-                    }
-                  >
-                    <ButtonIcon
-                      as={cat.isArchived ? IconArchiveOff : IconArchive}
-                      className={
-                        cat.isArchived ? 'text-primary' : 'text-muted-foreground'
-                      }
-                    />
-                  </Button>
-                </HStack>
               </Box>
-            );
-          })}
-        </VStack>
-      </VStack>
-    </Card>
+              <Input className="h-10 rounded-xl bg-card">
+                <InputField
+                  value={icon in ICON_MAP || CATEGORY_EMOJIS.includes(icon) ? '' : icon}
+                  onChangeText={(val) => {
+                    if (val) setIcon(val);
+                  }}
+                  placeholder="Or pick any emoji from keyboard..."
+                  maxLength={4}
+                />
+              </Input>
+            </VStack>
+          ) : null}
+
+          <Button
+            size="default"
+            onPress={handleAdd}
+            isDisabled={!name.trim()}
+            className="w-full rounded-xl"
+          >
+            <ButtonText>Save Category</ButtonText>
+          </Button>
+        </Card>
+      ) : null}
+
+      {renderCategoryGroup(
+        `Active (${activeCategories.length})`,
+        activeCategories,
+        'No active categories yet.',
+      )}
+
+      {archivedCategories.length > 0
+        ? renderCategoryGroup(
+            `Archived (${archivedCategories.length})`,
+            archivedCategories,
+          )
+        : null}
+    </VStack>
   );
 }

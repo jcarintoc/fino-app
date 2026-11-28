@@ -1,11 +1,10 @@
 import React from "react";
 
 import { Box } from "@/components/ui/box";
-import { Icon } from "@/components/ui/icon";
 import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
-import { getIconComponent } from "@/shared/constants/iconMap";
+import { EntityIcon } from "@/shared/components/EntityIcon";
 
 import { useCategories } from "../hooks/useCategories";
 import type { CategoryType } from "../types/category.types";
@@ -26,7 +25,6 @@ export function CategoryGrid({
   return (
     <Box className="flex-row flex-wrap gap-2">
       {categories.map((cat) => {
-        const IconComp = getIconComponent(cat.icon);
         const isSelected = cat.id === selectedId;
 
         return (
@@ -45,9 +43,11 @@ export function CategoryGrid({
                   isSelected ? "bg-primary" : "bg-muted"
                 }`}
               >
-                <Icon
-                  as={IconComp}
-                  size="sm"
+                <EntityIcon
+                  icon={cat.icon}
+                  fallbackEmoji="🏷️"
+                  iconSize="sm"
+                  emojiSize="md"
                   className={
                     isSelected ? "text-primary-foreground" : "text-muted-foreground"
                   }
