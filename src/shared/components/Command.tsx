@@ -101,7 +101,7 @@ export function CommandInput({
 }
 
 interface CommandItemProps {
-  label: string;
+  label: React.ReactNode;
   subtitle?: string;
   trailing?: React.ReactNode;
   leading?: React.ReactNode;
@@ -124,9 +124,13 @@ export function CommandItem({
         <HStack space="sm" className="flex-1 items-center pr-2">
           {leading}
           <VStack className="flex-1">
-            <Text size="sm" isTruncated numberOfLines={1} className="font-medium text-foreground">
-              {label}
-            </Text>
+            {typeof label === 'string' ? (
+              <Text size="sm" isTruncated numberOfLines={1} className="font-medium text-foreground">
+                {label}
+              </Text>
+            ) : (
+              label
+            )}
             {subtitle ? (
               <Text size="2xs" isTruncated numberOfLines={1} className="text-muted-foreground">
                 {subtitle}

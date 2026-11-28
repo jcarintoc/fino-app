@@ -1,5 +1,4 @@
-import { IconArrowsLeftRight } from "@tabler/icons-react-native";
-import React from "react";
+import { IconArrowRight, IconTransfer } from "@tabler/icons-react-native";
 
 import { Box } from "@/components/ui/box";
 import { HStack } from "@/components/ui/hstack";
@@ -57,7 +56,7 @@ export function TransactionRow({
       <HStack space="md" className="relative items-center justify-between">
         <Box className="absolute -top-7 left-1 h-8 w-8 items-center justify-center rounded-lg outline outline-border bg-card ring-5 ring-background">
           {isTransfer ? (
-            <Icon as={IconArrowsLeftRight} size="sm" className="text-foreground" />
+            <Icon as={IconTransfer} size="sm" className="text-foreground" />
           ) : (
             <EntityIcon
               icon={transaction.categoryIcon ?? "tag"}
@@ -69,15 +68,43 @@ export function TransactionRow({
         </Box>
         <HStack space="md" className="flex-1 items-center pr-2 pt-4">
           <VStack className="flex-1">
-            <Text
-              size="sm"
-              bold
-              isTruncated
-              numberOfLines={1}
-              className="text-foreground"
-            >
-              {title}
-            </Text>
+            {isTransfer ? (
+              <HStack space="xs" className="items-center">
+                <Text
+                  size="sm"
+                  bold
+                  isTruncated
+                  numberOfLines={1}
+                  className="shrink text-foreground"
+                >
+                  {transaction.accountName}
+                </Text>
+                <Icon
+                  as={IconTransfer}
+                  size="xs"
+                  className="text-muted-foreground"
+                />
+                <Text
+                  size="sm"
+                  bold
+                  isTruncated
+                  numberOfLines={1}
+                  className="shrink text-foreground"
+                >
+                  {transaction.toAccountName ?? "Wallet"}
+                </Text>
+              </HStack>
+            ) : (
+              <Text
+                size="sm"
+                bold
+                isTruncated
+                numberOfLines={1}
+                className="text-foreground"
+              >
+                {title}
+              </Text>
+            )}
             <Text
               size="xs"
               isTruncated
@@ -101,14 +128,20 @@ export function TransactionRow({
                 transaction.accountCurrencyDecimals,
               )}
             </Text>
-            <Text size="2xs" className="tabular-nums text-muted-foreground">
-              →{" "}
-              {formatMoney(
-                transaction.toAmountMinor,
-                transaction.toAccountCurrencyCode,
-                transaction.toAccountCurrencyDecimals ?? 2,
-              )}
-            </Text>
+            <HStack className="items-center gap-0.5">
+              <Icon
+                as={IconArrowRight}
+                size="2xs"
+                className="text-muted-foreground"
+              />
+              <Text size="2xs" className="tabular-nums text-muted-foreground">
+                {formatMoney(
+                  transaction.toAmountMinor,
+                  transaction.toAccountCurrencyCode,
+                  transaction.toAccountCurrencyDecimals ?? 2,
+                )}
+              </Text>
+            </HStack>
           </VStack>
         ) : (
           <DualMoneyText

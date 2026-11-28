@@ -1,6 +1,7 @@
 import {
-  IconArrowsLeftRight,
+  IconArrowRight,
   IconChevronDown,
+  IconTransfer,
   IconX,
 } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
@@ -292,9 +293,19 @@ export function TransactionCommandModal({
           ) : (
             previewItems.map((txn) => {
               const isTransfer = txn.type === 'transfer';
-              const label = isTransfer
-                ? `${txn.accountName} → ${txn.toAccountName ?? 'Wallet'}`
-                : txn.categoryName ?? 'Uncategorized';
+              const label = isTransfer ? (
+                <HStack space="xs" className="items-center">
+                  <Text size="sm" isTruncated numberOfLines={1} className="shrink font-medium text-foreground">
+                    {txn.accountName}
+                  </Text>
+                  <Icon as={IconArrowRight} size="xs" className="text-muted-foreground" />
+                  <Text size="sm" isTruncated numberOfLines={1} className="shrink font-medium text-foreground">
+                    {txn.toAccountName ?? 'Wallet'}
+                  </Text>
+                </HStack>
+              ) : (
+                txn.categoryName ?? 'Uncategorized'
+              );
               const subtitle = [
                 txn.note,
                 isTransfer ? null : txn.accountName,
@@ -320,7 +331,7 @@ export function TransactionCommandModal({
                       <Icon
                         as={
                           isTransfer
-                            ? IconArrowsLeftRight
+                            ? IconTransfer
                             : getIconComponent(txn.categoryIcon ?? 'tag')
                         }
                         size="sm"

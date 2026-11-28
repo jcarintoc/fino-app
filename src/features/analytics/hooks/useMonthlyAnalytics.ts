@@ -20,12 +20,24 @@ export function useMonthlyAnalytics() {
   const [monthIndex, setMonthIndex] = useState(now.getMonth());
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [breakdown, setBreakdown] = useState<MonthlyBreakdown>(EMPTY_BREAKDOWN);
+  const [previousTotalMinor, setPreviousTotalMinor] = useState(0);
+  const [previousByCategory, setPreviousByCategory] = useState<Map<string, number>>(
+    () => new Map(),
+  );
   const [categoryTransactions, setCategoryTransactions] = useState<CategoryTransactionItem[]>([]);
   const { settings } = useSettings();
 
   const reload = useCallback(async () => {
-    const data = await analyticsRepo.getMonthlyBreakdown(year, monthIndex, settings);
+    const prevDate = new Date(year, monthIndex - 1, 1);
+    const [data, prevData] = await Promise.all([
+      analyticsRepo.getMonthlyBreakdown(year, monthIndex, settings),
+      analyticsRepo.getMonthlyBreakdown(prevDate.getFullYear(), prevDate.getMonth(), settings),
+    ]);
     setBreakdown(data);
+    setPreviousTotalMinor(prevData.totalExpenseMinor);
+    setPreviousByCategory(
+      new Map(prevData.categories.map((c) => [c.categoryId, c.totalMinor])),
+    );
 
     if (selectedCategoryId && data.categories.some((c) => c.categoryId === selectedCategoryId)) {
       setCategoryTransactions(
@@ -62,6 +74,8 @@ export function useMonthlyAnalytics() {
     year,
     monthIndex,
     breakdown,
+    previousTotalMinor,
+    previousByCategory,
     selectedCategoryId,
     categoryTransactions,
     prevMonth: () => shiftMonth(-1),

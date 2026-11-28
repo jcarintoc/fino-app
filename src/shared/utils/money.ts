@@ -155,3 +155,11 @@ export function parseMoneyToMinor(
   if (!Number.isFinite(parsed)) return null;
   return Math.round(parsed * Math.pow(10, decimals));
 }
+
+/**
+ * Returns the rounded percentage change from `previous` to `current`, or null when `previous` is zero/negative.
+ */
+export function percentChange(current: number, previous: number): number | null {
+  if (previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}

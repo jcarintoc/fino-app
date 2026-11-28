@@ -1,8 +1,10 @@
+import { IconTrendingDown, IconTrendingUp } from '@tabler/icons-react-native';
 import React from 'react';
 
 import { Badge, BadgeText } from '@/components/ui/badge';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Progress, ProgressFilledTrack } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
@@ -10,12 +12,13 @@ import { VStack } from '@/components/ui/vstack';
 import { DualMoneyText } from '@/shared/components/DualMoneyText';
 import { EntityIcon } from '@/shared/components/EntityIcon';
 import type { AppSettings } from '@/shared/hooks/useSettings';
-import { formatMoney } from '@/shared/utils/money';
+import { formatMoney, percentChange } from '@/shared/utils/money';
 
 import type { CategoryBreakdownItem } from '../api/analyticsRepo';
 
 interface CategoryProgressBarProps {
   item: CategoryBreakdownItem;
+  previousMinor?: number;
   settings: AppSettings;
   selected: boolean;
   onPress: () => void;
@@ -23,10 +26,13 @@ interface CategoryProgressBarProps {
 
 export function CategoryProgressBar({
   item,
+  previousMinor,
   settings,
   selected,
   onPress,
 }: CategoryProgressBarProps) {
+  const momDelta =
+    previousMinor !== undefined ? percentChange(item.totalMinor, previousMinor) : null;
   const progressValue =
     item.budgetMinor !== null
       ? item.budgetPercentage
@@ -60,15 +66,40 @@ export function CategoryProgressBar({
               />
             </Box>
             <VStack className="flex-1">
-              <Text
-                size="sm"
-                bold
-                isTruncated
-                numberOfLines={1}
-                className="text-foreground"
-              >
-                {item.categoryName}
-              </Text>
+              <HStack space="xs" className="items-center">
+                <Text
+                  size="sm"
+                  bold
+                  isTruncated
+                  numberOfLines={1}
+                  className="shrink text-foreground"
+                >
+                  {item.categoryName}
+                </Text>
+                {momDelta !== null ? (
+                  <HStack className="items-center gap-0.5">
+                    {momDelta !== 0 ? (
+                      <Icon
+                        as={momDelta > 0 ? IconTrendingUp : IconTrendingDown}
+                        size="2xs"
+                        className={momDelta > 0 ? 'text-destructive' : 'text-success'}
+                      />
+                    ) : null}
+                    <Text
+                      size="2xs"
+                      className={`tabular-nums ${
+                        momDelta > 0
+                          ? 'text-destructive'
+                          : momDelta < 0
+                            ? 'text-success'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      {Math.abs(momDelta)}%
+                    </Text>
+                  </HStack>
+                ) : null}
+              </HStack>
               {item.isOverBudget && item.budgetMinor !== null ? (
                 <Badge variant="destructive" className="mt-1 self-start rounded-full">
                   <BadgeText>

@@ -1,8 +1,9 @@
 import {
-  IconArrowsLeftRight,
+  IconArrowRight,
   IconPlayerPause,
   IconPlayerPlay,
   IconRepeat,
+  IconTransfer,
   IconTrash,
 } from '@tabler/icons-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -37,12 +38,26 @@ import { getDayLabel, toLocalDateKey } from '@/shared/utils/date';
 
 import { SettingsGroup, SettingsHeader } from '../components/SettingsList';
 
-function getRuleLabel(rule: RecurringRule): string {
-  if (rule.note) return rule.note;
-  if (rule.type === 'transfer') {
-    return `${rule.accountName} -> ${rule.toAccountName ?? 'Wallet'}`;
+function RuleTitle({ rule, muted = false }: { rule: RecurringRule; muted?: boolean }) {
+  const colorClass = muted ? 'text-muted-foreground' : 'text-foreground';
+  if (!rule.note && rule.type === 'transfer') {
+    return (
+      <HStack space="xs" className="items-center">
+        <Text size="sm" isTruncated numberOfLines={1} className={`shrink font-medium ${colorClass}`}>
+          {rule.accountName}
+        </Text>
+        <Icon as={IconArrowRight} size="xs" className="text-muted-foreground" />
+        <Text size="sm" isTruncated numberOfLines={1} className={`shrink font-medium ${colorClass}`}>
+          {rule.toAccountName ?? 'Wallet'}
+        </Text>
+      </HStack>
+    );
   }
-  return rule.categoryName || 'Entry';
+  return (
+    <Text size="sm" isTruncated numberOfLines={1} className={`font-medium ${colorClass}`}>
+      {rule.note || rule.categoryName || 'Entry'}
+    </Text>
+  );
 }
 
 export function RecurringSettingsScreen() {
@@ -74,7 +89,7 @@ export function RecurringSettingsScreen() {
             <HStack space="md" className="flex-1 items-center pr-2">
               <Box className="h-9 w-9 items-center justify-center rounded-xl bg-muted">
                 {rule.type === 'transfer' ? (
-                  <Icon as={IconArrowsLeftRight} size="sm" className="text-foreground" />
+                  <Icon as={IconTransfer} size="sm" className="text-foreground" />
                 ) : (
                   <EntityIcon
                     icon={rule.categoryIcon ?? '🔁'}
@@ -85,16 +100,7 @@ export function RecurringSettingsScreen() {
                 )}
               </Box>
               <VStack className="flex-1">
-                <Text
-                  size="sm"
-                  isTruncated
-                  numberOfLines={1}
-                  className={`font-medium ${
-                    rule.isActive ? 'text-foreground' : 'text-muted-foreground'
-                  }`}
-                >
-                  {getRuleLabel(rule)}
-                </Text>
+                <RuleTitle rule={rule} muted={!rule.isActive} />
                 <Text size="xs" className="text-muted-foreground" numberOfLines={1}>
                   {describeFrequency(rule.frequency, rule.nextRunAt)}
                   {rule.isActive
@@ -155,7 +161,8 @@ export function RecurringSettingsScreen() {
                 Next scheduled
               </Text>
               <Text size="sm" bold className="text-foreground" numberOfLines={1}>
-                {getRuleLabel(nextRule)} · {getDayLabel(toLocalDateKey(nextRule.nextRunAt))}
+                {nextRule.note || nextRule.categoryName || nextRule.accountName} ·{' '}
+                {getDayLabel(toLocalDateKey(nextRule.nextRunAt))}
               </Text>
             </VStack>
           </HStack>

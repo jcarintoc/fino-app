@@ -1,4 +1,10 @@
-import { IconAlertTriangle, IconChevronLeft, IconChevronRight } from '@tabler/icons-react-native';
+import {
+  IconAlertTriangle,
+  IconChevronLeft,
+  IconChevronRight,
+  IconTrendingDown,
+  IconTrendingUp,
+} from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React from 'react';
 
@@ -14,6 +20,7 @@ import { DualMoneyText } from '@/shared/components/DualMoneyText';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { formatTime, getDayLabel, toLocalDateKey } from '@/shared/utils/date';
+import { percentChange } from '@/shared/utils/money';
 
 import { CategoryProgressBar } from '../components/CategoryProgressBar';
 import { useMonthlyAnalytics } from '../hooks/useMonthlyAnalytics';
@@ -23,6 +30,8 @@ export function AnalyticsScreen() {
     year,
     monthIndex,
     breakdown,
+    previousTotalMinor,
+    previousByCategory,
     selectedCategoryId,
     categoryTransactions,
     prevMonth,
@@ -35,6 +44,10 @@ export function AnalyticsScreen() {
     month: 'short',
     year: 'numeric',
   });
+  const prevMonthShort = new Date(year, monthIndex - 1, 1).toLocaleDateString('en-US', {
+    month: 'short',
+  });
+  const totalMomDelta = percentChange(breakdown.totalExpenseMinor, previousTotalMinor);
   const overBudgetCategories = breakdown.categories.filter((c) => c.isOverBudget);
 
   return (
@@ -84,6 +97,29 @@ export function AnalyticsScreen() {
             align="left"
             primarySize="3xl"
           />
+          {totalMomDelta !== null ? (
+            <HStack space="xs" className="items-center">
+              {totalMomDelta !== 0 ? (
+                <Icon
+                  as={totalMomDelta > 0 ? IconTrendingUp : IconTrendingDown}
+                  size="xs"
+                  className={totalMomDelta > 0 ? 'text-destructive' : 'text-success'}
+                />
+              ) : null}
+              <Text
+                size="xs"
+                className={`tabular-nums ${
+                  totalMomDelta > 0
+                    ? 'text-destructive'
+                    : totalMomDelta < 0
+                      ? 'text-success'
+                      : 'text-muted-foreground'
+                }`}
+              >
+                {Math.abs(totalMomDelta)}% vs {prevMonthShort}
+              </Text>
+            </HStack>
+          ) : null}
         </VStack>
       </Card>
 
@@ -126,6 +162,7 @@ export function AnalyticsScreen() {
             <CategoryProgressBar
               key={cat.categoryId}
               item={cat}
+              previousMinor={previousByCategory.get(cat.categoryId)}
               settings={settings}
               selected={cat.categoryId === selectedCategoryId}
               onPress={() => toggleCategory(cat.categoryId)}
