@@ -73,6 +73,7 @@ import { TemplateBar } from './TemplateBar';
 
 interface TransactionFormProps {
   transactionId?: string;
+  initialType?: TransactionType;
 }
 
 const TYPES: { key: TransactionType; label: string }[] = [
@@ -95,14 +96,14 @@ function validateInput(input: TransactionInput): string | null {
   return null;
 }
 
-export function TransactionForm({ transactionId }: TransactionFormProps) {
+export function TransactionForm({ transactionId, initialType }: TransactionFormProps) {
   const isEditing = Boolean(transactionId);
   const isDark = useColorScheme() === 'dark';
   const { settings } = useSettings();
   const { wallets } = useWallets({ includeArchived: isEditing });
   const insets = useSafeAreaInsets();
 
-  const [type, setType] = useState<TransactionType>('expense');
+  const [type, setType] = useState<TransactionType>(initialType ?? 'expense');
   const [amountText, setAmountText] = useState('0');
   const [toAmountText, setToAmountText] = useState('');
   const [toAmountEdited, setToAmountEdited] = useState(false);

@@ -17,6 +17,8 @@ export interface AppSettings {
   ratesMap: Record<string, number>;
   hideBalances: boolean;
   biometricLock: boolean;
+  dailyReminder: boolean;
+  dailyReminderTime: string;
   lastAccountId: string | null;
   themeMode: ThemeMode;
 }
@@ -31,6 +33,8 @@ const INITIAL_SETTINGS: AppSettings = {
   ratesMap: {},
   hideBalances: false,
   biometricLock: false,
+  dailyReminder: false,
+  dailyReminderTime: '21:00',
   lastAccountId: null,
   themeMode: 'system',
 };
@@ -84,6 +88,8 @@ export function useSettings() {
       ratesMap,
       hideBalances: map.get('hide_balances') === '1',
       biometricLock: map.get('biometric_lock') === '1',
+      dailyReminder: map.get('daily_reminder') === '1',
+      dailyReminderTime: map.get('daily_reminder_time') || '21:00',
       lastAccountId: map.get('last_account_id') ?? null,
       themeMode,
     });

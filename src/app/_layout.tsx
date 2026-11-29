@@ -1,10 +1,12 @@
 import '../global.css';
 
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import { useFonts } from 'expo-font';
+import * as QuickActions from 'expo-quick-actions';
+import { useQuickActionRouting } from 'expo-quick-actions/router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { Appearance, AppState, useColorScheme } from 'react-native';
+import { Appearance, AppState, Platform, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Box } from '@/components/ui/box';
@@ -14,10 +16,12 @@ import { getDb } from '@/db/client';
 import { initializeDatabase } from '@/db/migrations';
 import { recurringRepo } from '@/features/transactions/api/recurringRepo';
 import { BiometricGate } from '@/shared/components/BiometricGate';
+import { getNotifications, syncDailyReminderIfNeeded } from '@/shared/utils/reminders';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  useQuickActionRouting();
   const colorScheme = useColorScheme();
   const [fontsLoaded, fontError] = useFonts([
     {
@@ -43,12 +47,18 @@ export default function RootLayout() {
         await initializeDatabase();
         await recurringRepo.runDue();
         const db = await getDb();
-        const themeRow = await db.getFirstAsync<{ value: string }>(
-          "SELECT value FROM app_settings WHERE key = 'theme_mode';",
+        const settingRows = await db.getAllAsync<{ key: string; value: string }>(
+          "SELECT key, value FROM app_settings WHERE key IN ('theme_mode', 'daily_reminder', 'daily_reminder_time');",
         );
-        if (themeRow?.value === 'light' || themeRow?.value === 'dark') {
-          Appearance.setColorScheme(themeRow.value);
+        const map = new Map(settingRows.map((r) => [r.key, r.value]));
+        const theme = map.get('theme_mode');
+        if (theme === 'light' || theme === 'dark') {
+          Appearance.setColorScheme(theme);
         }
+        void syncDailyReminderIfNeeded(
+          map.get('daily_reminder') === '1',
+          map.get('daily_reminder_time') || '21:00',
+        );
         setDbReady(true);
       } catch (err) {
         setInitError(err instanceof Error ? err.message : 'Unable to start local storage.');
@@ -66,13 +76,46 @@ export default function RootLayout() {
   }, [dbReady, initError, fontsLoaded, fontError]);
 
   useEffect(() => {
+    void QuickActions.isSupported().then((supported) => {
+      if (!supported) return;
+      void QuickActions.setItems([
+        {
+          id: 'expense',
+          title: 'Add expense',
+          icon: Platform.OS === 'ios' ? 'symbol:minus.circle' : undefined,
+          params: { href: '/transaction/new?type=expense' },
+        },
+        {
+          id: 'income',
+          title: 'Add income',
+          icon: Platform.OS === 'ios' ? 'symbol:plus.circle' : undefined,
+          params: { href: '/transaction/new?type=income' },
+        },
+        {
+          id: 'transfer',
+          title: 'Transfer',
+          icon: Platform.OS === 'ios' ? 'symbol:arrow.left.arrow.right' : undefined,
+          params: { href: '/transaction/new?type=transfer' },
+        },
+      ]);
+    });
+  }, []);
+
+  useEffect(() => {
     if (!dbReady) return;
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         void recurringRepo.runDue();
       }
     });
-    return () => sub.remove();
+    const Notifications = getNotifications();
+    const notifSub = Notifications?.addNotificationResponseReceivedListener(() => {
+      router.push('/transaction/new');
+    });
+    return () => {
+      sub.remove();
+      notifSub?.remove();
+    };
   }, [dbReady]);
 
   if (initError) {

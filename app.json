@@ -104,7 +104,9 @@
             ]
           }
         }
-      ]
+      ],
+      "expo-quick-actions",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

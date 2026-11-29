@@ -1,4 +1,7 @@
+import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import {
+  IconBell,
+  IconClock,
   IconCurrencyDollar,
   IconDatabase,
   IconEyeOff,
@@ -10,8 +13,10 @@ import {
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { Box } from '@/components/ui/box';
+import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -25,6 +30,13 @@ import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { dbEvents } from '@/shared/events/dbEvents';
 import { type ThemeMode, useSettings } from '@/shared/hooks/useSettings';
 import { getLocalAuthentication } from '@/shared/utils/biometrics';
+import {
+  disableDailyReminder,
+  enableDailyReminder,
+  formatDisplayTime,
+  formatTimeHHMM,
+  parseTimeHHMM,
+} from '@/shared/utils/reminders';
 
 import { SettingsGroup, SettingsRow } from './components/SettingsList';
 
@@ -37,6 +49,8 @@ const THEME_MODES: { key: ThemeMode; label: string }[] = [
 export function SettingsScreen() {
   const { settings, updateSetting } = useSettings();
   const [securityMessage, setSecurityMessage] = useState<string | null>(null);
+  const [reminderMessage, setReminderMessage] = useState<string | null>(null);
+  const [showTimePicker, setShowTimePicker] = useState(false);
   const [activeRecurringCount, setActiveRecurringCount] = useState(0);
   const { categories: expenseCategories } = useCategories({ type: 'expense' });
   const { categories: incomeCategories } = useCategories({ type: 'income' });
@@ -83,6 +97,43 @@ export function SettingsScreen() {
       await updateSetting('biometric_lock', nextValue ? '1' : '0');
     }
   }
+
+  async function handleToggleReminder(nextValue: boolean) {
+    setReminderMessage(null);
+    if (!nextValue) {
+      await disableDailyReminder();
+      await updateSetting('daily_reminder', '0');
+      setShowTimePicker(false);
+      return;
+    }
+
+    const { hour, minute } = parseTimeHHMM(settings.dailyReminderTime);
+    const status = await enableDailyReminder(hour, minute);
+    if (status === 'unavailable') {
+      setReminderMessage('Reminders require an updated app build on this device.');
+      return;
+    }
+    if (status === 'denied') {
+      setReminderMessage('Turn on notifications for Fino in your phone settings.');
+      return;
+    }
+    await updateSetting('daily_reminder', '1');
+  }
+
+  async function handleChangeReminderTime(pickedDate: Date) {
+    const hhmm = formatTimeHHMM(pickedDate);
+    await updateSetting('daily_reminder_time', hhmm);
+    if (settings.dailyReminder) {
+      await enableDailyReminder(pickedDate.getHours(), pickedDate.getMinutes());
+    }
+  }
+
+  const reminderDate = (() => {
+    const { hour, minute } = parseTimeHHMM(settings.dailyReminderTime);
+    const d = new Date();
+    d.setHours(hour, minute, 0, 0);
+    return d;
+  })();
 
   return (
     <ScreenContainer scrollable contentClassName="gap-5">
@@ -180,6 +231,56 @@ export function SettingsScreen() {
             />
           }
         />
+      </SettingsGroup>
+
+      <SettingsGroup
+        title="Reminders"
+        footer={reminderMessage ?? undefined}
+      >
+        <SettingsRow
+          icon={IconBell}
+          label="Daily reminder"
+          subtitle="Nudge to log today's spending"
+          trailing={
+            <Switch
+              value={settings.dailyReminder}
+              onValueChange={(val) => void handleToggleReminder(val)}
+            />
+          }
+        />
+        {settings.dailyReminder ? (
+          <>
+            <SettingsRow
+              icon={IconClock}
+              label="Reminder time"
+              value={formatDisplayTime(settings.dailyReminderTime)}
+              onPress={() => setShowTimePicker((v) => !v)}
+            />
+            {showTimePicker ? (
+              <Box className="px-4 pb-3">
+                <DateTimePicker
+                  value={reminderDate}
+                  mode="time"
+                  onChange={(_event, date) => {
+                    if (Platform.OS === 'android') setShowTimePicker(false);
+                    if (date) void handleChangeReminderTime(date);
+                  }}
+                  onDismiss={() => setShowTimePicker(false)}
+                />
+                {Platform.OS === 'ios' ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => setShowTimePicker(false)}
+                    className="mt-1 self-end rounded-lg"
+                  >
+                    <ButtonText>Done</ButtonText>
+                  </Button>
+                ) : null}
+              </Box>
+            ) : null}
+          </>
+        ) : null}
       </SettingsGroup>
 
       <SettingsGroup title="Data">
