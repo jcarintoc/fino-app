@@ -169,6 +169,22 @@ export function totalMonthlyMinor(rules: RecurringRule[], settings: AppSettings)
   }, 0);
 }
 
+export function totalRemainingMinor(rules: RecurringRule[], settings: AppSettings): number {
+  return rules.reduce((sum, rule) => {
+    if (rule.totalPayments === null) return sum;
+    const remaining = Math.max(0, rule.totalPayments - rule.paidCount) * rule.amountMinor;
+    const converted = convertBetweenCurrencies(
+      remaining,
+      rule.currencyCode,
+      rule.currencyDecimals,
+      settings.currencySymbol,
+      settings.currencyDecimals,
+      settings,
+    );
+    return sum + (converted ?? remaining);
+  }, 0);
+}
+
 export function daysUntilRenewal(nextRunAt: string, now = new Date()): number {
   const target = new Date(nextRunAt);
   const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();

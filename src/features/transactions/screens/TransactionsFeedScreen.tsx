@@ -3,7 +3,6 @@ import {
   IconChevronRight,
   IconFileSpreadsheet,
   IconReceipt,
-  IconRepeat,
   IconSearch,
   IconX,
 } from "@tabler/icons-react-native";
@@ -48,6 +47,88 @@ const DEFAULT_FILTERS: TransactionFilters = {
   datePreset: "all",
 };
 
+interface UpcomingRecurringCardProps {
+  title: string;
+  route: "/settings/recurring" | "/settings/installments";
+  dueSoon: RecurringRule[];
+  totalCount: number;
+}
+
+function UpcomingRecurringCard({
+  title,
+  route,
+  dueSoon,
+  totalCount,
+}: UpcomingRecurringCardProps) {
+  return (
+    <Box className="gap-3 rounded-2xl border border-border bg-card p-4">
+      <Pressable
+        onPress={() => router.push(route)}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${title}`}
+        className="flex-row items-center justify-between data-[active=true]:opacity-80"
+      >
+        <Text
+          size="xs"
+          bold
+          className="uppercase tracking-wider text-muted-foreground"
+        >
+          {title}
+        </Text>
+        <HStack space="xs" className="items-center">
+          <Text size="xs" className="font-medium text-muted-foreground">
+            All
+          </Text>
+          <Icon as={IconChevronRight} size="xs" className="text-muted-foreground" />
+        </HStack>
+      </Pressable>
+
+      {dueSoon.length > 0 ? (
+        <VStack space="xs">
+          {dueSoon.map((item) => (
+            <Pressable
+              key={item.id}
+              onPress={() => router.push(`/settings/recurring/${item.id}`)}
+              className="flex-row items-center justify-between rounded-xl bg-muted px-3 py-2.5 data-[active=true]:opacity-80"
+            >
+              <HStack space="sm" className="flex-1 items-center pr-2">
+                <EntityIcon
+                  icon={item.categoryIcon ?? "🔁"}
+                  fallbackEmoji="🔁"
+                  iconSize="sm"
+                  emojiSize="md"
+                />
+                <Text
+                  size="sm"
+                  bold
+                  className="flex-1 text-foreground"
+                  numberOfLines={1}
+                >
+                  {item.note || item.categoryName || item.accountName}
+                </Text>
+              </HStack>
+              <Text size="xs" className="font-medium text-muted-foreground">
+                {item.totalPayments !== null
+                  ? `${item.paidCount}/${item.totalPayments} · ${formatRenewalCountdown(item.nextRunAt)}`
+                  : formatRenewalCountdown(item.nextRunAt)}
+              </Text>
+            </Pressable>
+          ))}
+        </VStack>
+      ) : (
+        <Pressable
+          onPress={() => router.push(route)}
+          className="rounded-xl bg-muted px-3 py-2.5 data-[active=true]:opacity-80"
+        >
+          <Text size="xs" className="text-muted-foreground">
+            {totalCount > 0 ? "Nothing due in 7 days" : "Tap All to add"}
+          </Text>
+        </Pressable>
+      )}
+    </Box>
+  );
+}
+
 export function TransactionsFeedScreen() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [filters, setFilters] = useState<TransactionFilters>(DEFAULT_FILTERS);
@@ -78,7 +159,12 @@ export function TransactionsFeedScreen() {
     return dbEvents.subscribe("recurring", loadSubscriptions);
   }, [loadSubscriptions]);
 
-  const dueSoonSubscriptions = activeSubscriptions.filter(
+  const allSubscriptions = activeSubscriptions.filter((r) => r.totalPayments === null);
+  const allInstallments = activeSubscriptions.filter((r) => r.totalPayments !== null);
+  const dueSoonSubscriptions = allSubscriptions.filter(
+    (r) => daysUntilRenewal(r.nextRunAt) <= 7,
+  );
+  const dueSoonInstallments = allInstallments.filter(
     (r) => daysUntilRenewal(r.nextRunAt) <= 7,
   );
 
@@ -151,114 +237,20 @@ export function TransactionsFeedScreen() {
             />
 
             {!hasActiveFilters ? (
-              dueSoonSubscriptions.length > 0 ? (
-                <Box className="gap-3 rounded-2xl border border-border bg-card p-4">
-                  <Pressable
-                    onPress={() => router.push("/settings/recurring")}
-                    accessibilityRole="button"
-                    accessibilityLabel="Open subscriptions"
-                    className="flex-row items-center justify-between data-[active=true]:opacity-80"
-                  >
-                    <HStack space="sm" className="items-center">
-                      <Text
-                        size="xs"
-                        bold
-                        className="uppercase tracking-wider text-muted-foreground"
-                      >
-                        Due in 7 days
-                      </Text>
-                      <Box className="h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1">
-                        <Text
-                          size="2xs"
-                          bold
-                          className="text-center text-primary-foreground"
-                          style={{ includeFontPadding: false, lineHeight: 12 }}
-                        >
-                          {dueSoonSubscriptions.length}
-                        </Text>
-                      </Box>
-                    </HStack>
-                    <HStack space="xs" className="items-center">
-                      <Text
-                        size="xs"
-                        className="font-medium text-muted-foreground"
-                      >
-                        All
-                      </Text>
-                      <Icon
-                        as={IconChevronRight}
-                        size="xs"
-                        className="text-muted-foreground"
-                      />
-                    </HStack>
-                  </Pressable>
-
-                  <VStack space="xs">
-                    {dueSoonSubscriptions.map((sub) => (
-                      <Pressable
-                        key={sub.id}
-                        onPress={() =>
-                          router.push(`/settings/recurring/${sub.id}`)
-                        }
-                        className="flex-row items-center justify-between rounded-xl bg-muted px-3 py-2.5 data-[active=true]:opacity-80"
-                      >
-                        <HStack space="sm" className="flex-1 items-center pr-2">
-                          <EntityIcon
-                            icon={sub.categoryIcon ?? "🔁"}
-                            fallbackEmoji="🔁"
-                            iconSize="sm"
-                            emojiSize="md"
-                          />
-                          <Text
-                            size="sm"
-                            bold
-                            className="flex-1 text-foreground"
-                            numberOfLines={1}
-                          >
-                            {sub.note || sub.categoryName || sub.accountName}
-                          </Text>
-                        </HStack>
-                        <Text
-                          size="xs"
-                          className="font-medium text-muted-foreground"
-                        >
-                          {formatRenewalCountdown(sub.nextRunAt)}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </VStack>
-                </Box>
-              ) : (
-                <Pressable
-                  onPress={() => router.push("/settings/recurring")}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open subscriptions"
-                  className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 data-[active=true]:opacity-80"
-                >
-                  <HStack space="sm" className="flex-1 items-center pr-2">
-                    <Box className="h-8 w-8 items-center justify-center rounded-full bg-muted">
-                      <Icon
-                        as={IconRepeat}
-                        size="xs"
-                        className="text-foreground"
-                      />
-                    </Box>
-                    <Text size="sm" className="font-medium text-foreground">
-                      Subscriptions
-                    </Text>
-                  </HStack>
-                  <HStack space="xs" className="items-center">
-                    <Text size="xs" className="text-muted-foreground">
-                      All
-                    </Text>
-                    <Icon
-                      as={IconChevronRight}
-                      size="xs"
-                      className="text-muted-foreground"
-                    />
-                  </HStack>
-                </Pressable>
-              )
+              <VStack space="sm">
+                <UpcomingRecurringCard
+                  title="Your subscriptions"
+                  route="/settings/recurring"
+                  dueSoon={dueSoonSubscriptions}
+                  totalCount={allSubscriptions.length}
+                />
+                <UpcomingRecurringCard
+                  title="Your installments"
+                  route="/settings/installments"
+                  dueSoon={dueSoonInstallments}
+                  totalCount={allInstallments.length}
+                />
+              </VStack>
             ) : null}
 
             {!hasActiveFilters && overBudgetCategories.length > 0 ? (

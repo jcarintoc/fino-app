@@ -23,6 +23,7 @@ import {
   RECURRING_FREQUENCIES,
   recurringRepo,
   totalMonthlyMinor,
+  totalRemainingMinor,
   type RecurringRule,
 } from '@/features/transactions/api/recurringRepo';
 import { DualMoneyText } from '@/shared/components/DualMoneyText';
@@ -57,14 +58,26 @@ function RuleTitle({ rule, muted = false }: { rule: RecurringRule; muted?: boole
   );
 }
 
-export function RecurringSettingsScreen() {
+interface RecurringSettingsScreenProps {
+  variant?: 'subscription' | 'installment';
+}
+
+export function RecurringSettingsScreen({
+  variant = 'subscription',
+}: RecurringSettingsScreenProps) {
+  const isInstallments = variant === 'installment';
   const { settings } = useSettings();
   const [rules, setRules] = useState<RecurringRule[]>([]);
   const [formOpen, setFormOpen] = useState(false);
 
   const reload = useCallback(async () => {
-    setRules(await recurringRepo.list());
-  }, []);
+    const all = await recurringRepo.list();
+    setRules(
+      all.filter((r) =>
+        isInstallments ? r.totalPayments !== null : r.totalPayments === null,
+      ),
+    );
+  }, [isInstallments]);
 
   useEffect(() => {
     void Promise.resolve().then(reload);
@@ -72,8 +85,6 @@ export function RecurringSettingsScreen() {
   }, [reload]);
 
   const activeRules = rules.filter((r) => r.isActive);
-  const activeSubscriptions = activeRules.filter((r) => r.totalPayments === null);
-  const activeInstallments = activeRules.filter((r) => r.totalPayments !== null);
   const pausedRules = rules.filter(
     (r) => !r.isActive && (r.totalPayments === null || r.paidCount < r.totalPayments),
   );
@@ -83,7 +94,12 @@ export function RecurringSettingsScreen() {
   const nextRule = activeRules[0] ?? null;
 
   const monthlyTotalMinor = totalMonthlyMinor(activeRules, settings);
-  const yearlyTotalMinor = monthlyTotalMinor * 12;
+  const heroPrimaryMinor = isInstallments
+    ? totalRemainingMinor(activeRules, settings)
+    : monthlyTotalMinor;
+  const heroSecondaryMinor = isInstallments
+    ? monthlyTotalMinor
+    : monthlyTotalMinor * 12;
 
   function renderGroup(title: string, list: RecurringRule[]) {
     return (
@@ -161,7 +177,7 @@ export function RecurringSettingsScreen() {
   return (
     <ScreenContainer scrollable contentClassName="gap-6 pb-8">
       <SettingsHeader
-        title="Subscriptions"
+        title={isInstallments ? 'Installments' : 'Subscriptions'}
         right={
           <Button size="sm" onPress={() => setFormOpen(true)} className="rounded-full px-3.5">
             <ButtonIcon as={IconPlus} />
@@ -175,10 +191,10 @@ export function RecurringSettingsScreen() {
           <HStack className="items-end justify-between">
             <VStack className="gap-1">
               <Text size="xs" className="font-medium text-primary-foreground opacity-75">
-                Monthly total
+                {isInstallments ? 'Remaining balance' : 'Monthly total'}
               </Text>
               <DualMoneyText
-                amountMinor={monthlyTotalMinor}
+                amountMinor={heroPrimaryMinor}
                 currencySymbol={settings.currencySymbol}
                 currencyDecimals={settings.currencyDecimals}
                 settings={settings}
@@ -191,13 +207,13 @@ export function RecurringSettingsScreen() {
             </VStack>
             <VStack className="items-end gap-0.5">
               <Text size="2xs" className="text-primary-foreground opacity-65">
-                Yearly
+                {isInstallments ? 'Monthly' : 'Yearly'}
               </Text>
               <Text size="sm" bold className="text-primary-foreground opacity-85">
                 {settings.hideBalances
                   ? '••••'
                   : formatMoney(
-                      yearlyTotalMinor,
+                      heroSecondaryMinor,
                       settings.currencySymbol,
                       settings.currencyDecimals,
                     )}
@@ -223,24 +239,23 @@ export function RecurringSettingsScreen() {
           </Box>
           <VStack space="xs" className="items-center">
             <Text size="sm" bold className="text-foreground">
-              No subscriptions yet
+              {isInstallments ? 'No installments yet' : 'No subscriptions yet'}
             </Text>
             <Text size="xs" className="text-center text-muted-foreground">
-              Track your recurring bills and renewals in one place.
+              {isInstallments
+                ? 'Track fixed-term payment plans and payoff progress.'
+                : 'Track your recurring bills and renewals in one place.'}
             </Text>
           </VStack>
           <Button size="sm" onPress={() => setFormOpen(true)} className="mt-1 rounded-full px-5">
             <ButtonIcon as={IconPlus} />
-            <ButtonText>Add subscription</ButtonText>
+            <ButtonText>{isInstallments ? 'Add installment' : 'Add subscription'}</ButtonText>
           </Button>
         </Card>
       ) : (
         <VStack space="xl">
-          {activeSubscriptions.length > 0
-            ? renderGroup(`Subscriptions (${activeSubscriptions.length})`, activeSubscriptions)
-            : null}
-          {activeInstallments.length > 0
-            ? renderGroup(`Installments (${activeInstallments.length})`, activeInstallments)
+          {activeRules.length > 0
+            ? renderGroup(`Active (${activeRules.length})`, activeRules)
             : null}
           {pausedRules.length > 0 ? renderGroup(`Paused (${pausedRules.length})`, pausedRules) : null}
           {completedRules.length > 0
@@ -252,6 +267,7 @@ export function RecurringSettingsScreen() {
       {formOpen ? (
         <SubscriptionFormModal
           editingRule={null}
+          mode={variant}
           onClose={() => setFormOpen(false)}
         />
       ) : null}

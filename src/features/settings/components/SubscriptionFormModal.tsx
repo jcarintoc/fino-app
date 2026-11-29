@@ -42,13 +42,19 @@ import { formatMoney, parseMoneyToMinor } from '@/shared/utils/money';
 
 interface SubscriptionFormModalProps {
   editingRule: RecurringRule | null;
+  mode?: 'subscription' | 'installment';
   onClose: () => void;
 }
 
 export function SubscriptionFormModal({
   editingRule,
+  mode,
   onClose,
 }: SubscriptionFormModalProps) {
+  const planType: 'subscription' | 'installment' =
+    mode ?? (editingRule?.totalPayments !== null && editingRule?.totalPayments !== undefined
+      ? 'installment'
+      : 'subscription');
   const insets = useSafeAreaInsets();
   const isDark = useColorScheme() === 'dark';
   const { settings } = useSettings();
@@ -77,9 +83,6 @@ export function SubscriptionFormModal({
   );
   const [categoryId, setCategoryId] = useState<string | null>(
     () => editingRule?.categoryId ?? null,
-  );
-  const [planType, setPlanType] = useState<'subscription' | 'installment'>(() =>
-    editingRule?.totalPayments ? 'installment' : 'subscription',
   );
   const [totalPaymentsText, setTotalPaymentsText] = useState(() =>
     editingRule?.totalPayments ? String(editingRule.totalPayments) : '12',
@@ -219,31 +222,6 @@ export function SubscriptionFormModal({
               keyboardShouldPersistTaps="handled"
             >
               <VStack space="md" className="pb-4">
-                <HStack space="xs" className="rounded-xl border border-border bg-card p-1">
-                  {(['subscription', 'installment'] as const).map((mode) => {
-                    const active = planType === mode;
-                    return (
-                      <Pressable
-                        key={mode}
-                        onPress={() => setPlanType(mode)}
-                        className={`flex-1 items-center rounded-lg py-2 ${
-                          active ? 'bg-primary' : 'bg-transparent'
-                        }`}
-                      >
-                        <Text
-                          size="xs"
-                          bold
-                          className={
-                            active ? 'text-primary-foreground' : 'text-muted-foreground'
-                          }
-                        >
-                          {mode === 'subscription' ? 'Subscription' : 'Installment'}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </HStack>
-
                 <VStack space="xs">
                   <Text size="xs" className="font-medium text-muted-foreground">
                     {planType === 'installment' ? 'Item or plan name' : 'Service name'}

@@ -2,6 +2,7 @@ import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import {
   IconBell,
   IconClock,
+  IconCreditCard,
   IconCurrencyDollar,
   IconDatabase,
   IconEyeOff,
@@ -51,13 +52,19 @@ export function SettingsScreen() {
   const [securityMessage, setSecurityMessage] = useState<string | null>(null);
   const [reminderMessage, setReminderMessage] = useState<string | null>(null);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [activeRecurringCount, setActiveRecurringCount] = useState(0);
+  const [activeSubscriptionCount, setActiveSubscriptionCount] = useState(0);
+  const [activeInstallmentCount, setActiveInstallmentCount] = useState(0);
   const { categories: expenseCategories } = useCategories({ type: 'expense' });
   const { categories: incomeCategories } = useCategories({ type: 'income' });
 
   const loadRecurringCount = useCallback(async () => {
     const list = await recurringRepo.list();
-    setActiveRecurringCount(list.filter((r) => r.isActive).length);
+    setActiveSubscriptionCount(
+      list.filter((r) => r.isActive && r.totalPayments === null).length,
+    );
+    setActiveInstallmentCount(
+      list.filter((r) => r.isActive && r.totalPayments !== null).length,
+    );
   }, []);
 
   useEffect(() => {
@@ -157,8 +164,14 @@ export function SettingsScreen() {
         <SettingsRow
           icon={IconRepeat}
           label="Subscriptions"
-          value={String(activeRecurringCount)}
+          value={String(activeSubscriptionCount)}
           onPress={() => router.push('/settings/recurring')}
+        />
+        <SettingsRow
+          icon={IconCreditCard}
+          label="Installments"
+          value={String(activeInstallmentCount)}
+          onPress={() => router.push('/settings/installments')}
         />
       </SettingsGroup>
 
