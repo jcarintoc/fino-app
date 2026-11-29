@@ -164,6 +164,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings/currency" />
           <Stack.Screen name="settings/categories" />
           <Stack.Screen name="settings/recurring" />
+          <Stack.Screen name="settings/recurring/[id]" />
           <Stack.Screen name="settings/backup" />
         </Stack>
         </BiometricGate>

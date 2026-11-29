@@ -156,6 +156,16 @@ export async function initializeDatabase(): Promise<void> {
       });
     }
 
+    if (currentVersion < 7) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          ALTER TABLE recurring_rules ADD COLUMN currency_code TEXT NULL;
+          ALTER TABLE recurring_rules ADD COLUMN currency_decimals INTEGER NULL;
+          PRAGMA user_version = 7;
+        `);
+      });
+    }
+
     await seedDatabase(db);
   })();
 

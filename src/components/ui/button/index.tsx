@@ -36,7 +36,7 @@ const buttonStyle = tva({
       default:
         "bg-primary data-[hover=true]:opacity-90 data-[active=true]:opacity-90",
       destructive:
-        "bg-destructive data-[hover=true]:opacity-90 data-[active=true]:opacity-90 focus-visible:ring-destructive dark:opacity-60",
+        "bg-destructive data-[hover=true]:opacity-90 data-[active=true]:opacity-90 focus-visible:ring-destructive ",
       outline:
         "border border-border bg-background data-[hover=true]:bg-accent data-[active=true]:bg-accent",
       secondary:

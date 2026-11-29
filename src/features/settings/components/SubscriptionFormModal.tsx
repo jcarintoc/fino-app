@@ -1,5 +1,10 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
-import { IconCalendar, IconX } from '@tabler/icons-react-native';
+import {
+  IconCalendar,
+  IconCheck,
+  IconChevronDown,
+  IconX,
+} from '@tabler/icons-react-native';
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -15,22 +20,10 @@ import { Box } from '@/components/ui/box';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
-import { ChevronDownIcon, Icon } from '@/components/ui/icon';
+import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { ScrollView } from '@/components/ui/scroll-view';
-import {
-  Select,
-  SelectBackdrop,
-  SelectContent,
-  SelectDragIndicator,
-  SelectDragIndicatorWrapper,
-  SelectIcon,
-  SelectInput,
-  SelectItem,
-  SelectPortal,
-  SelectTrigger,
-} from '@/components/ui/select';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { CategoryGrid } from '@/features/categories/components/CategoryGrid';
@@ -43,6 +36,7 @@ import {
 import { WalletPicker } from '@/features/wallets/components/WalletPicker';
 import { useWallets } from '@/features/wallets/hooks/useWallets';
 import { useSettings } from '@/shared/hooks/useSettings';
+import { CURRENCY_PRESETS } from '@/shared/utils/currency';
 import { getDayLabel, toLocalDateKey } from '@/shared/utils/date';
 import { parseMoneyToMinor } from '@/shared/utils/money';
 
@@ -63,7 +57,7 @@ export function SubscriptionFormModal({
   const [name, setName] = useState(() => editingRule?.note ?? '');
   const [amountText, setAmountText] = useState(() =>
     editingRule && editingRule.amountMinor > 0
-      ? String(editingRule.amountMinor / 10 ** editingRule.accountCurrencyDecimals)
+      ? String(editingRule.amountMinor / 10 ** editingRule.currencyDecimals)
       : '',
   );
   const [frequency, setFrequency] = useState<RecurringFrequency>(
@@ -75,16 +69,34 @@ export function SubscriptionFormModal({
   const [accountId, setAccountId] = useState<string | null>(
     () => editingRule?.accountId ?? settings.lastAccountId,
   );
+  const [selectedCurrencyCode, setSelectedCurrencyCode] = useState<string | null>(
+    () => editingRule?.currencyCode ?? null,
+  );
+  const [selectedCurrencyDecimals, setSelectedCurrencyDecimals] = useState<number | null>(
+    () => editingRule?.currencyDecimals ?? null,
+  );
   const [categoryId, setCategoryId] = useState<string | null>(
     () => editingRule?.categoryId ?? null,
   );
+  const [openMenu, setOpenMenu] = useState<'currency' | 'cycle' | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const selectedWallet = wallets.find((w) => w.id === accountId) ?? null;
-  const currencySymbol = selectedWallet?.currencyCode ?? settings.currencySymbol;
-  const currencyDecimals = selectedWallet?.currencyDecimals ?? settings.currencyDecimals;
+  const currencyCode =
+    selectedCurrencyCode ?? selectedWallet?.currencyCode ?? settings.currencySymbol;
+  const currencyDecimals =
+    selectedCurrencyDecimals ??
+    selectedWallet?.currencyDecimals ??
+    settings.currencyDecimals;
+
+  const activeCycleLabel =
+    RECURRING_FREQUENCIES.find((f) => f.key === frequency)?.label ?? 'Monthly';
+  const activeCurrencyLabel =
+    CURRENCY_PRESETS.find(
+      (p) => p.symbol === currencyCode || p.code === currencyCode,
+    )?.label ?? currencyCode;
 
   async function handleSave() {
     const trimmedName = name.trim();
@@ -112,6 +124,8 @@ export function SubscriptionFormModal({
       const payload = {
         name: trimmedName,
         amountMinor,
+        currencyCode,
+        currencyDecimals,
         accountId,
         categoryId,
         frequency,
@@ -184,7 +198,7 @@ export function SubscriptionFormModal({
                 <HStack space="sm">
                   <VStack space="xs" className="flex-1">
                     <Text size="xs" className="font-medium text-muted-foreground">
-                      Amount ({currencySymbol})
+                      Amount ({currencyCode})
                     </Text>
                     <Input>
                       <InputField
@@ -196,47 +210,111 @@ export function SubscriptionFormModal({
                     </Input>
                   </VStack>
 
-                  <VStack space="xs" className="flex-1">
+                  <VStack space="xs" className="w-32">
                     <Text size="xs" className="font-medium text-muted-foreground">
-                      Billing cycle
+                      Currency
                     </Text>
-                    <Select
-                      selectedValue={frequency}
-                      initialLabel={
-                        RECURRING_FREQUENCIES.find((f) => f.key === frequency)?.label ??
-                        'Monthly'
+                    <Pressable
+                      onPress={() =>
+                        setOpenMenu((prev) => (prev === 'currency' ? null : 'currency'))
                       }
-                      onValueChange={(val) => setFrequency(val as RecurringFrequency)}
+                      className="h-10 flex-row items-center justify-between rounded-md border border-border bg-card px-3 data-[active=true]:opacity-80"
                     >
-                      <SelectTrigger variant="outline" size="md">
-                        <SelectInput placeholder="Cycle" />
-                        <SelectIcon className="mr-3" as={ChevronDownIcon} />
-                      </SelectTrigger>
-                      <SelectPortal>
-                        <SelectBackdrop />
-                        <SelectContent>
-                          <SelectDragIndicatorWrapper>
-                            <SelectDragIndicator />
-                          </SelectDragIndicatorWrapper>
-                          {RECURRING_FREQUENCIES.map((freq) => (
-                            <SelectItem
-                              key={freq.key}
-                              label={freq.label}
-                              value={freq.key}
-                            />
-                          ))}
-                        </SelectContent>
-                      </SelectPortal>
-                    </Select>
+                      <Text size="sm" className="font-medium text-foreground" numberOfLines={1}>
+                        {activeCurrencyLabel}
+                      </Text>
+                      <Icon as={IconChevronDown} size="sm" className="text-muted-foreground" />
+                    </Pressable>
                   </VStack>
                 </HStack>
+
+                {openMenu === 'currency' ? (
+                  <VStack className="overflow-hidden rounded-xl border border-border bg-card">
+                    {CURRENCY_PRESETS.map((preset) => {
+                      const active =
+                        currencyCode === preset.symbol || currencyCode === preset.code;
+                      return (
+                        <Pressable
+                          key={preset.code}
+                          onPress={() => {
+                            setSelectedCurrencyCode(preset.symbol);
+                            setSelectedCurrencyDecimals(preset.decimals);
+                            setOpenMenu(null);
+                          }}
+                          className="flex-row items-center justify-between px-3.5 py-2.5 data-[active=true]:bg-accent"
+                        >
+                          <Text
+                            size="sm"
+                            className={
+                              active ? 'font-semibold text-foreground' : 'text-foreground'
+                            }
+                          >
+                            {preset.label}
+                          </Text>
+                          {active ? (
+                            <Icon as={IconCheck} size="sm" className="text-primary" />
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </VStack>
+                ) : null}
+
+                <VStack space="xs">
+                  <Text size="xs" className="font-medium text-muted-foreground">
+                    Billing cycle
+                  </Text>
+                  <Pressable
+                    onPress={() =>
+                      setOpenMenu((prev) => (prev === 'cycle' ? null : 'cycle'))
+                    }
+                    className="h-10 flex-row items-center justify-between rounded-md border border-border bg-card px-3.5 data-[active=true]:opacity-80"
+                  >
+                    <Text size="sm" className="font-medium text-foreground">
+                      {activeCycleLabel}
+                    </Text>
+                    <Icon as={IconChevronDown} size="sm" className="text-muted-foreground" />
+                  </Pressable>
+                  {openMenu === 'cycle' ? (
+                    <VStack className="overflow-hidden rounded-xl border border-border bg-card">
+                      {RECURRING_FREQUENCIES.map((freq) => {
+                        const active = freq.key === frequency;
+                        return (
+                          <Pressable
+                            key={freq.key}
+                            onPress={() => {
+                              setFrequency(freq.key);
+                              setOpenMenu(null);
+                            }}
+                            className="flex-row items-center justify-between px-3.5 py-2.5 data-[active=true]:bg-accent"
+                          >
+                            <Text
+                              size="sm"
+                              className={
+                                active ? 'font-semibold text-foreground' : 'text-foreground'
+                              }
+                            >
+                              {freq.label}
+                            </Text>
+                            {active ? (
+                              <Icon as={IconCheck} size="sm" className="text-primary" />
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </VStack>
+                  ) : null}
+                </VStack>
 
                 <VStack space="xs">
                   <Text size="xs" className="font-medium text-muted-foreground">
                     Next billing date
                   </Text>
                   <Pressable
-                    onPress={() => setShowDatePicker((prev) => !prev)}
+                    onPress={() => {
+                      setOpenMenu(null);
+                      setShowDatePicker((prev) => !prev);
+                    }}
                     className="flex-row items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5 data-[active=true]:opacity-80"
                   >
                     <HStack space="sm" className="items-center">

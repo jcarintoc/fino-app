@@ -11,6 +11,7 @@ import { EntityIcon } from "@/shared/components/EntityIcon";
 import type { AppSettings } from "@/shared/hooks/useSettings";
 import { formatTime } from "@/shared/utils/date";
 import { formatMoney } from "@/shared/utils/money";
+import { cn } from "@gluestack-ui/utils/nativewind-utils";
 
 import type { TransactionWithDetails } from "../types/transaction.types";
 
@@ -18,12 +19,14 @@ interface TransactionRowProps {
   transaction: TransactionWithDetails;
   settings: AppSettings;
   onPress: () => void;
+  className?: string;
 }
 
 export function TransactionRow({
   transaction,
   settings,
   onPress,
+  className,
 }: TransactionRowProps) {
   const isTransfer = transaction.type === "transfer";
 
@@ -51,7 +54,10 @@ export function TransactionRow({
   return (
     <Pressable
       onPress={onPress}
-      className="rounded-2xl border border-border bg-card px-3.5 py-3 data-[active=true]:bg-muted"
+      className={cn(
+        "rounded-2xl border border-border bg-card px-3.5 py-3 data-[active=true]:bg-muted",
+        className,
+      )}
     >
       <HStack space="md" className="relative items-center justify-between">
         <Box className="absolute -top-7 left-1 h-8 w-8 items-center justify-center rounded-lg outline outline-border bg-card ring-5 ring-background">

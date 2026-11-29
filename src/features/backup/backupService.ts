@@ -72,6 +72,8 @@ interface RecurringRow {
   type: string;
   amount_minor: number;
   to_amount_minor?: number | null;
+  currency_code?: string | null;
+  currency_decimals?: number | null;
   account_id: string;
   to_account_id: string | null;
   category_id: string | null;
@@ -280,13 +282,15 @@ export const backupService = {
       for (const r of recurring) {
         await db.runAsync(
           `INSERT INTO recurring_rules (
-            id, type, amount_minor, to_amount_minor, account_id, to_account_id,
-            category_id, note, frequency, day_of_month, next_run_at, is_active, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            id, type, amount_minor, to_amount_minor, currency_code, currency_decimals,
+            account_id, to_account_id, category_id, note, frequency, day_of_month, next_run_at, is_active, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           r.id,
           r.type,
           r.amount_minor,
           r.to_amount_minor ?? null,
+          r.currency_code ?? null,
+          typeof r.currency_decimals === 'number' ? r.currency_decimals : null,
           r.account_id,
           r.to_account_id,
           r.category_id,

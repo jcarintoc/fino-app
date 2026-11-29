@@ -1,35 +1,24 @@
 import {
   IconArrowRight,
-  IconPlayerPause,
-  IconPlayerPlay,
+  IconChevronRight,
   IconPlus,
   IconRepeat,
   IconTransfer,
-  IconTrash,
 } from '@tabler/icons-react-native';
+import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 
-import {
-  AlertDialog,
-  AlertDialogBackdrop,
-  AlertDialogBody,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-} from '@/components/ui/alert-dialog';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Divider } from '@/components/ui/divider';
-import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import {
-  describeFrequency,
   formatRenewalCountdown,
+  RECURRING_FREQUENCIES,
   recurringRepo,
   totalMonthlyMinor,
   type RecurringRule,
@@ -39,7 +28,6 @@ import { EntityIcon } from '@/shared/components/EntityIcon';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
 import { dbEvents } from '@/shared/events/dbEvents';
 import { useSettings } from '@/shared/hooks/useSettings';
-import { getDayLabel, toLocalDateKey } from '@/shared/utils/date';
 import { formatMoney } from '@/shared/utils/money';
 
 import { SettingsGroup, SettingsHeader } from '../components/SettingsList';
@@ -50,18 +38,18 @@ function RuleTitle({ rule, muted = false }: { rule: RecurringRule; muted?: boole
   if (!rule.note && rule.type === 'transfer') {
     return (
       <HStack space="xs" className="items-center">
-        <Text size="sm" isTruncated numberOfLines={1} className={`shrink font-medium ${colorClass}`}>
+        <Text size="md" isTruncated numberOfLines={1} className={`shrink font-medium ${colorClass}`}>
           {rule.accountName}
         </Text>
         <Icon as={IconArrowRight} size="xs" className="text-muted-foreground" />
-        <Text size="sm" isTruncated numberOfLines={1} className={`shrink font-medium ${colorClass}`}>
+        <Text size="md" isTruncated numberOfLines={1} className={`shrink font-medium ${colorClass}`}>
           {rule.toAccountName ?? 'Wallet'}
         </Text>
       </HStack>
     );
   }
   return (
-    <Text size="sm" isTruncated numberOfLines={1} className={`font-medium ${colorClass}`}>
+    <Text size="md" isTruncated numberOfLines={1} className={`font-medium ${colorClass}`}>
       {rule.note || rule.categoryName || 'Subscription'}
     </Text>
   );
@@ -70,9 +58,7 @@ function RuleTitle({ rule, muted = false }: { rule: RecurringRule; muted?: boole
 export function RecurringSettingsScreen() {
   const { settings } = useSettings();
   const [rules, setRules] = useState<RecurringRule[]>([]);
-  const [deleteTarget, setDeleteTarget] = useState<RecurringRule | null>(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [editingRule, setEditingRule] = useState<RecurringRule | null>(null);
 
   const reload = useCallback(async () => {
     setRules(await recurringRepo.list());
@@ -90,91 +76,67 @@ export function RecurringSettingsScreen() {
   const monthlyTotalMinor = totalMonthlyMinor(activeRules, settings);
   const yearlyTotalMinor = monthlyTotalMinor * 12;
 
-  function openAdd() {
-    setEditingRule(null);
-    setFormOpen(true);
-  }
-
-  function openEdit(rule: RecurringRule) {
-    setEditingRule(rule);
-    setFormOpen(true);
-  }
-
   function renderGroup(title: string, list: RecurringRule[]) {
     return (
       <SettingsGroup title={title}>
-        {list.map((rule) => (
-          <Pressable
-            key={rule.id}
-            onPress={() => openEdit(rule)}
-            className="min-h-[64px] flex-row items-center justify-between px-4 py-2.5 data-[active=true]:bg-accent"
-          >
-            <HStack space="md" className="flex-1 items-center pr-2">
-              <Box className="h-9 w-9 items-center justify-center rounded-xl bg-muted">
-                {rule.type === 'transfer' ? (
-                  <Icon as={IconTransfer} size="sm" className="text-foreground" />
-                ) : (
-                  <EntityIcon
-                    icon={rule.categoryIcon ?? '🔁'}
-                    fallbackEmoji="🔁"
-                    iconSize="sm"
-                    emojiSize="md"
-                  />
-                )}
-              </Box>
-              <VStack className="flex-1">
-                <RuleTitle rule={rule} muted={!rule.isActive} />
-                <Text size="xs" className="text-muted-foreground" numberOfLines={1}>
-                  {describeFrequency(rule.frequency, rule.nextRunAt)}
-                  {rule.isActive
-                    ? ` · ${formatRenewalCountdown(rule.nextRunAt)} (${getDayLabel(toLocalDateKey(rule.nextRunAt))})`
-                    : ' · Paused'}
-                </Text>
-              </VStack>
-            </HStack>
+        {list.map((rule) => {
+          const cycleLabel =
+            RECURRING_FREQUENCIES.find((f) => f.key === rule.frequency)?.label ??
+            rule.frequency;
+          return (
+            <Pressable
+              key={rule.id}
+              onPress={() => router.push(`/settings/recurring/${rule.id}`)}
+              className="min-h-[68px] flex-row items-center justify-between px-4 py-3.5 data-[active=true]:bg-accent"
+            >
+              <HStack space="md" className="flex-1 items-center pr-3">
+                <Box className="h-10 w-10 items-center justify-center rounded-xl bg-muted">
+                  {rule.type === 'transfer' ? (
+                    <Icon as={IconTransfer} size="sm" className="text-foreground" />
+                  ) : (
+                    <EntityIcon
+                      icon={rule.categoryIcon ?? '🔁'}
+                      fallbackEmoji="🔁"
+                      iconSize="sm"
+                      emojiSize="md"
+                    />
+                  )}
+                </Box>
+                <VStack className="flex-1 gap-0.5">
+                  <RuleTitle rule={rule} muted={!rule.isActive} />
+                  <Text size="xs" className="text-muted-foreground" numberOfLines={1}>
+                    {rule.isActive
+                      ? `${cycleLabel} · ${formatRenewalCountdown(rule.nextRunAt)}`
+                      : `${cycleLabel} · Paused`}
+                  </Text>
+                </VStack>
+              </HStack>
 
-            <HStack space="xs" className="items-center">
-              <DualMoneyText
-                amountMinor={rule.amountMinor}
-                currencySymbol={rule.accountCurrencyCode}
-                currencyDecimals={rule.accountCurrencyDecimals}
-                settings={settings}
-                hideBalances={settings.hideBalances}
-                align="right"
-                primarySize="sm"
-              />
-              <Button
-                variant="ghost"
-                size="icon"
-                onPress={() => void recurringRepo.setActive(rule.id, !rule.isActive)}
-                accessibilityLabel={rule.isActive ? 'Pause subscription' : 'Resume subscription'}
-              >
-                <ButtonIcon
-                  as={rule.isActive ? IconPlayerPause : IconPlayerPlay}
-                  className={rule.isActive ? 'text-muted-foreground' : 'text-primary'}
+              <HStack space="sm" className="items-center">
+                <DualMoneyText
+                  amountMinor={rule.amountMinor}
+                  currencySymbol={rule.currencyCode}
+                  currencyDecimals={rule.currencyDecimals}
+                  settings={settings}
+                  hideBalances={settings.hideBalances}
+                  align="right"
+                  primarySize="md"
                 />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onPress={() => setDeleteTarget(rule)}
-                accessibilityLabel="Delete subscription"
-              >
-                <ButtonIcon as={IconTrash} className="text-muted-foreground" />
-              </Button>
-            </HStack>
-          </Pressable>
-        ))}
+                <Icon as={IconChevronRight} size="sm" className="text-muted-foreground" />
+              </HStack>
+            </Pressable>
+          );
+        })}
       </SettingsGroup>
     );
   }
 
   return (
-    <ScreenContainer scrollable contentClassName="gap-5">
+    <ScreenContainer scrollable contentClassName="gap-6 pb-8">
       <SettingsHeader
         title="Subscriptions"
         right={
-          <Button size="sm" onPress={openAdd} className="rounded-full px-3.5">
+          <Button size="sm" onPress={() => setFormOpen(true)} className="rounded-full px-3.5">
             <ButtonIcon as={IconPlus} />
             <ButtonText>Add</ButtonText>
           </Button>
@@ -182,27 +144,29 @@ export function RecurringSettingsScreen() {
       />
 
       {activeRules.length > 0 ? (
-        <Card size="sm" className="gap-3 rounded-2xl px-4 py-4">
-          <HStack className="items-center justify-between">
-            <VStack>
-              <Text size="xs" className="font-medium uppercase tracking-wider text-muted-foreground">
+        <Box className="gap-4 rounded-2xl bg-primary p-5">
+          <HStack className="items-end justify-between">
+            <VStack className="gap-1">
+              <Text size="xs" className="font-medium text-primary-foreground opacity-75">
                 Monthly total
               </Text>
-              <Text size="2xl" bold className="text-foreground">
-                {settings.hideBalances
-                  ? '••••'
-                  : formatMoney(
-                      monthlyTotalMinor,
-                      settings.currencySymbol,
-                      settings.currencyDecimals,
-                    )}
-              </Text>
+              <DualMoneyText
+                amountMinor={monthlyTotalMinor}
+                currencySymbol={settings.currencySymbol}
+                currencyDecimals={settings.currencyDecimals}
+                settings={settings}
+                hideBalances={settings.hideBalances}
+                align="left"
+                primarySize="3xl"
+                primaryClassName="text-primary-foreground"
+                secondaryClassName="text-primary-foreground opacity-75"
+              />
             </VStack>
-            <VStack className="items-end">
-              <Text size="xs" className="font-medium uppercase tracking-wider text-muted-foreground">
+            <VStack className="items-end gap-0.5">
+              <Text size="2xs" className="text-primary-foreground opacity-65">
                 Yearly
               </Text>
-              <Text size="md" bold className="text-muted-foreground">
+              <Text size="sm" bold className="text-primary-foreground opacity-85">
                 {settings.hideBalances
                   ? '••••'
                   : formatMoney(
@@ -215,37 +179,20 @@ export function RecurringSettingsScreen() {
           </HStack>
 
           {nextRule ? (
-            <>
-              <Divider />
-              <HStack space="sm" className="items-center justify-between">
-                <HStack space="sm" className="flex-1 items-center pr-2">
-                  <Box className="h-8 w-8 items-center justify-center rounded-xl bg-muted">
-                    <Icon as={IconRepeat} size="xs" className="text-primary" />
-                  </Box>
-                  <VStack className="flex-1">
-                    <Text size="2xs" className="font-medium uppercase tracking-wider text-muted-foreground">
-                      Next renewal
-                    </Text>
-                    <Text size="sm" bold className="text-foreground" numberOfLines={1}>
-                      {nextRule.note || nextRule.categoryName || nextRule.accountName}
-                    </Text>
-                  </VStack>
-                </HStack>
-                <Box className="rounded-full bg-muted px-2.5 py-1">
-                  <Text size="xs" className="font-medium text-foreground">
-                    {formatRenewalCountdown(nextRule.nextRunAt)}
-                  </Text>
-                </Box>
-              </HStack>
-            </>
+            <Box className="border-t border-border/25 pt-3">
+              <Text size="xs" className="text-primary-foreground opacity-80" numberOfLines={1}>
+                Next: {nextRule.note || nextRule.categoryName || nextRule.accountName} ·{' '}
+                {formatRenewalCountdown(nextRule.nextRunAt)}
+              </Text>
+            </Box>
           ) : null}
-        </Card>
+        </Box>
       ) : null}
 
       {rules.length === 0 ? (
-        <Card size="sm" className="items-center gap-3 rounded-2xl px-6 py-8">
+        <Card size="sm" className="items-center gap-3 rounded-2xl px-6 py-10">
           <Box className="h-11 w-11 items-center justify-center rounded-2xl bg-muted">
-            <Icon as={IconRepeat} size="lg" className="text-primary" />
+            <Icon as={IconRepeat} size="lg" className="text-foreground" />
           </Box>
           <VStack space="xs" className="items-center">
             <Text size="sm" bold className="text-foreground">
@@ -255,13 +202,13 @@ export function RecurringSettingsScreen() {
               Track your recurring bills and renewals in one place.
             </Text>
           </VStack>
-          <Button size="sm" onPress={openAdd} className="mt-1 rounded-full px-5">
+          <Button size="sm" onPress={() => setFormOpen(true)} className="mt-1 rounded-full px-5">
             <ButtonIcon as={IconPlus} />
             <ButtonText>Add subscription</ButtonText>
           </Button>
         </Card>
       ) : (
-        <VStack space="lg">
+        <VStack space="xl">
           {activeRules.length > 0 ? renderGroup(`Active (${activeRules.length})`, activeRules) : null}
           {pausedRules.length > 0 ? renderGroup(`Paused (${pausedRules.length})`, pausedRules) : null}
         </VStack>
@@ -269,44 +216,10 @@ export function RecurringSettingsScreen() {
 
       {formOpen ? (
         <SubscriptionFormModal
-          key={editingRule?.id ?? 'new'}
-          editingRule={editingRule}
+          editingRule={null}
           onClose={() => setFormOpen(false)}
         />
       ) : null}
-
-      <AlertDialog isOpen={deleteTarget !== null} onClose={() => setDeleteTarget(null)}>
-        <AlertDialogBackdrop />
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <Heading size="md" bold className="text-foreground">
-              Delete subscription?
-            </Heading>
-          </AlertDialogHeader>
-          <AlertDialogBody className="py-3">
-            <Text size="sm" className="text-muted-foreground">
-              Past entries already logged will remain in your history.
-            </Text>
-          </AlertDialogBody>
-          <AlertDialogFooter>
-            <HStack space="sm" className="w-full justify-end">
-              <Button variant="outline" size="sm" onPress={() => setDeleteTarget(null)}>
-                <ButtonText>Cancel</ButtonText>
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onPress={async () => {
-                  if (deleteTarget) await recurringRepo.remove(deleteTarget.id);
-                  setDeleteTarget(null);
-                }}
-              >
-                <ButtonText>Delete</ButtonText>
-              </Button>
-            </HStack>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </ScreenContainer>
   );
 }
