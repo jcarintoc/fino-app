@@ -3,6 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import { getDb } from '@/db/client';
+import { runWithBiometricLockSuppressed } from '@/shared/components/BiometricGate';
 import { dbEvents } from '@/shared/events/dbEvents';
 
 interface SettingRow {
@@ -133,18 +134,22 @@ export const backupService = {
     await file.write(JSON.stringify(payload, null, 2));
 
     if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'application/json',
-        dialogTitle: 'Save Fino Backup',
-      });
+      await runWithBiometricLockSuppressed(() =>
+        Sharing.shareAsync(file.uri, {
+          mimeType: 'application/json',
+          dialogTitle: 'Save Fino Backup',
+        }),
+      );
     }
   },
 
   async pickBackup(): Promise<BackupPayload | null> {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ['application/json', 'public.json', '*/*'],
-      copyToCacheDirectory: true,
-    });
+    const result = await runWithBiometricLockSuppressed(() =>
+      DocumentPicker.getDocumentAsync({
+        type: ['application/json', 'public.json', '*/*'],
+        copyToCacheDirectory: true,
+      }),
+    );
 
     if (result.canceled || !result.assets[0]) return null;
 

@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import { getDb } from '@/db/client';
+import { runWithBiometricLockSuppressed } from '@/shared/components/BiometricGate';
 import { formatTime, toLocalDateKey } from '@/shared/utils/date';
 
 export interface CsvExportRow {
@@ -73,10 +74,12 @@ export const csvService = {
     await file.write(csv);
 
     if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'text/csv',
-        dialogTitle: 'Export Fino Entries (CSV)',
-      });
+      await runWithBiometricLockSuppressed(() =>
+        Sharing.shareAsync(file.uri, {
+          mimeType: 'text/csv',
+          dialogTitle: 'Export Fino Entries (CSV)',
+        }),
+      );
     }
   },
 

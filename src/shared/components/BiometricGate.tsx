@@ -11,6 +11,21 @@ import { VStack } from '@/components/ui/vstack';
 import { getDb } from '@/db/client';
 import { getLocalAuthentication } from '@/shared/utils/biometrics';
 
+let lockSuppressed = false;
+let suppressUntilMs = 0;
+
+export async function runWithBiometricLockSuppressed<T>(
+  task: () => Promise<T>,
+): Promise<T> {
+  lockSuppressed = true;
+  try {
+    return await task();
+  } finally {
+    lockSuppressed = false;
+    suppressUntilMs = Date.now() + 2000;
+  }
+}
+
 export function BiometricGate({ children }: { children: React.ReactNode }) {
   const [checked, setChecked] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -61,6 +76,7 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
       appStateRef.current = nextState;
 
       if (prevState === 'background' && nextState === 'active') {
+        if (lockSuppressed || Date.now() < suppressUntilMs) return;
         void lockIfEnabled();
       }
     });
@@ -70,32 +86,33 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
 
   if (!checked) return null;
 
-  if (locked) {
-    return (
-      <Box className="flex-1 items-center justify-center bg-background px-8">
-        <VStack space="lg" className="items-center">
-          <Box className="h-16 w-16 items-center justify-center rounded-3xl bg-muted">
-            <Icon as={IconLock} size="xl" className="text-foreground" />
-          </Box>
-          <VStack space="xs" className="items-center">
-            <Heading size="xl" bold className="text-foreground">
-              Fino is locked
-            </Heading>
-            <Text size="sm" className="text-center text-muted-foreground">
-              Verify your identity to view your balances and entries.
-            </Text>
+  return (
+    <Box className="flex-1">
+      {children}
+      {locked ? (
+        <Box className="absolute inset-0 z-50 items-center justify-center bg-background px-8">
+          <VStack space="lg" className="items-center">
+            <Box className="h-16 w-16 items-center justify-center rounded-3xl bg-muted">
+              <Icon as={IconLock} size="xl" className="text-foreground" />
+            </Box>
+            <VStack space="xs" className="items-center">
+              <Heading size="xl" bold className="text-foreground">
+                Fino is locked
+              </Heading>
+              <Text size="sm" className="text-center text-muted-foreground">
+                Verify your identity to view your balances and entries.
+              </Text>
+            </VStack>
+            <Button
+              size="lg"
+              onPress={() => void promptUnlock()}
+              className="rounded-full px-8"
+            >
+              <ButtonText>Unlock</ButtonText>
+            </Button>
           </VStack>
-          <Button
-            size="lg"
-            onPress={() => void promptUnlock()}
-            className="rounded-full px-8"
-          >
-            <ButtonText>Unlock</ButtonText>
-          </Button>
-        </VStack>
-      </Box>
-    );
-  }
-
-  return <>{children}</>;
+        </Box>
+      ) : null}
+    </Box>
+  );
 }

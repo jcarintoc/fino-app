@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 
 import { Box } from "@/components/ui/box";
+import { runWithBiometricLockSuppressed } from "@/shared/components/BiometricGate";
 import {
   Button,
   ButtonIcon,
@@ -119,10 +120,12 @@ export function WalletFormScreen({ accountId }: WalletFormScreenProps) {
   }, [accountId, isEditing]);
 
   async function handlePickSkin() {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ["image/*"],
-      copyToCacheDirectory: true,
-    });
+    const result = await runWithBiometricLockSuppressed(() =>
+      DocumentPicker.getDocumentAsync({
+        type: ["image/*"],
+        copyToCacheDirectory: true,
+      }),
+    );
     if (result.canceled || !result.assets[0]) return;
 
     const skinsDir = new Directory(Paths.document, "wallet-skins");
