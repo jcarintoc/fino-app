@@ -18,6 +18,7 @@ import { Progress, ProgressFilledTrack } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import {
+  daysUntilRenewal,
   formatRenewalCountdown,
   getInstallmentProgress,
   RECURRING_FREQUENCIES,
@@ -109,6 +110,7 @@ export function RecurringSettingsScreen({
             RECURRING_FREQUENCIES.find((f) => f.key === rule.frequency)?.label ??
             rule.frequency;
           const installment = getInstallmentProgress(rule);
+          const isOverdue = rule.isActive && daysUntilRenewal(rule.nextRunAt) < 0;
           return (
             <Pressable
               key={rule.id}
@@ -130,18 +132,18 @@ export function RecurringSettingsScreen({
                 </Box>
                 <VStack className="flex-1 gap-0.5">
                   <RuleTitle rule={rule} muted={!rule.isActive} />
-                  <Text size="xs" className="text-muted-foreground" numberOfLines={1}>
+                  <Text
+                    size="xs"
+                    className={isOverdue ? 'font-medium text-destructive' : 'text-muted-foreground'}
+                    numberOfLines={1}
+                  >
                     {installment
                       ? installment.remainingPayments > 0
                         ? `${rule.paidCount} / ${installment.totalPayments} paid · ${
-                            settings.hideBalances
-                              ? '••••'
-                              : formatMoney(
-                                  installment.remainingMinor,
-                                  rule.currencyCode,
-                                  rule.currencyDecimals,
-                                )
-                          } left`
+                            rule.isActive
+                              ? formatRenewalCountdown(rule.nextRunAt)
+                              : 'Paused'
+                          }`
                         : `${rule.paidCount} / ${installment.totalPayments} paid · Completed`
                       : rule.isActive
                         ? `${cycleLabel} · ${formatRenewalCountdown(rule.nextRunAt)}`

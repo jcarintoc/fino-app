@@ -94,35 +94,41 @@ function UpcomingRecurringCard({
 
       {dueSoon.length > 0 ? (
         <VStack space="xs">
-          {dueSoon.map((item) => (
-            <Pressable
-              key={item.id}
-              onPress={() => router.push(`/settings/recurring/${item.id}`)}
-              className="flex-row items-center justify-between rounded-xl bg-muted px-3 py-2.5 data-[active=true]:opacity-80"
-            >
-              <HStack space="sm" className="flex-1 items-center pr-2">
-                <EntityIcon
-                  icon={item.categoryIcon ?? "🔁"}
-                  fallbackEmoji="🔁"
-                  iconSize="sm"
-                  emojiSize="md"
-                />
+          {dueSoon.map((item) => {
+            const isOverdue = daysUntilRenewal(item.nextRunAt) < 0;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => router.push(`/settings/recurring/${item.id}`)}
+                className="flex-row items-center justify-between rounded-xl bg-muted px-3 py-2.5 data-[active=true]:opacity-80"
+              >
+                <HStack space="sm" className="flex-1 items-center pr-2">
+                  <EntityIcon
+                    icon={item.categoryIcon ?? "🔁"}
+                    fallbackEmoji="🔁"
+                    iconSize="sm"
+                    emojiSize="md"
+                  />
+                  <Text
+                    size="sm"
+                    bold
+                    className="flex-1 text-foreground"
+                    numberOfLines={1}
+                  >
+                    {item.note || item.categoryName || item.accountName}
+                  </Text>
+                </HStack>
                 <Text
-                  size="sm"
-                  bold
-                  className="flex-1 text-foreground"
-                  numberOfLines={1}
+                  size="xs"
+                  className={`font-medium ${isOverdue ? "text-destructive" : "text-muted-foreground"}`}
                 >
-                  {item.note || item.categoryName || item.accountName}
+                  {item.totalPayments !== null
+                    ? `${item.paidCount}/${item.totalPayments} · ${formatRenewalCountdown(item.nextRunAt)}`
+                    : formatRenewalCountdown(item.nextRunAt)}
                 </Text>
-              </HStack>
-              <Text size="xs" className="font-medium text-muted-foreground">
-                {item.totalPayments !== null
-                  ? `${item.paidCount}/${item.totalPayments} · ${formatRenewalCountdown(item.nextRunAt)}`
-                  : formatRenewalCountdown(item.nextRunAt)}
-              </Text>
-            </Pressable>
-          ))}
+              </Pressable>
+            );
+          })}
         </VStack>
       ) : (
         <Pressable

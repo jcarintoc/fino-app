@@ -103,22 +103,20 @@ const DAY_STEP: Partial<Record<RecurringFrequency, number>> = {
   biweekly: 14,
 };
 
-/**
- * Computes the next scheduled ISO timestamp after `iso` for the given frequency.
- */
-export function nextRunAfter(
+function shiftRun(
   iso: string,
   frequency: RecurringFrequency,
   dayOfMonth: number | null,
+  direction: 1 | -1,
 ): string {
   const d = new Date(iso);
   const days = DAY_STEP[frequency];
   if (days) {
-    d.setDate(d.getDate() + days);
+    d.setDate(d.getDate() + days * direction);
     return d.toISOString();
   }
-  const months = MONTH_STEP[frequency] ?? 1;
-  const next = new Date(
+  const months = (MONTH_STEP[frequency] ?? 1) * direction;
+  const shifted = new Date(
     d.getFullYear(),
     d.getMonth() + months,
     1,
@@ -127,9 +125,25 @@ export function nextRunAfter(
     d.getSeconds(),
     d.getMilliseconds(),
   );
-  const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
-  next.setDate(Math.min(dayOfMonth ?? d.getDate(), lastDay));
-  return next.toISOString();
+  const lastDay = new Date(shifted.getFullYear(), shifted.getMonth() + 1, 0).getDate();
+  shifted.setDate(Math.min(dayOfMonth ?? d.getDate(), lastDay));
+  return shifted.toISOString();
+}
+
+export function nextRunAfter(
+  iso: string,
+  frequency: RecurringFrequency,
+  dayOfMonth: number | null,
+): string {
+  return shiftRun(iso, frequency, dayOfMonth, 1);
+}
+
+export function prevRunAfter(
+  iso: string,
+  frequency: RecurringFrequency,
+  dayOfMonth: number | null,
+): string {
+  return shiftRun(iso, frequency, dayOfMonth, -1);
 }
 
 const FREQUENCY_FORMATTERS: Record<RecurringFrequency, (d: Date) => string> = {
@@ -199,7 +213,11 @@ export function daysUntilRenewal(nextRunAt: string, now = new Date()): number {
 
 export function formatRenewalCountdown(nextRunAt: string, now = new Date()): string {
   const days = daysUntilRenewal(nextRunAt, now);
-  if (days <= 0) return 'Today';
+  if (days < 0) {
+    const overdue = Math.abs(days);
+    return `Overdue by ${overdue} ${overdue === 1 ? 'day' : 'days'}`;
+  }
+  if (days === 0) return 'Due today';
   if (days === 1) return 'Tomorrow';
   return `In ${days} days`;
 }
@@ -249,8 +267,6 @@ function mapRow(r: RecurringQueryRow): RecurringRule {
     categoryIcon: r.category_icon,
   };
 }
-
-let inFlightRunDue: Promise<number> | null = null;
 
 const RECURRING_SELECT = `SELECT
   r.*,
@@ -316,7 +332,6 @@ export const recurringRepo = {
     );
 
     dbEvents.emit('recurring');
-    await this.runDue();
     void this.list().then(syncRecurringNotifications);
     return id;
   },
@@ -353,7 +368,6 @@ export const recurringRepo = {
     );
 
     dbEvents.emit('recurring');
-    await this.runDue();
     void this.list().then(syncRecurringNotifications);
   },
 
@@ -375,134 +389,99 @@ export const recurringRepo = {
     void this.list().then(syncRecurringNotifications);
   },
 
-  async runDue(now = new Date()): Promise<number> {
-    if (inFlightRunDue) return inFlightRunDue;
+  async markAsPaid(id: string): Promise<void> {
+    const rule = await this.getById(id);
+    if (!rule || !rule.isActive) return;
 
-    inFlightRunDue = (async () => {
-      const db = await getDb();
-      const nowIso = now.toISOString();
-      const dueRules = await db.getAllAsync<{
-        id: string;
-        type: TransactionType;
-        amount_minor: number;
-        to_amount_minor: number | null;
-        currency_code: string | null;
-        currency_decimals: number | null;
-        account_id: string;
-        to_account_id: string | null;
-        category_id: string | null;
-        note: string | null;
-        frequency: RecurringFrequency;
-        day_of_month: number | null;
-        next_run_at: string;
-        total_payments: number | null;
-        paid_count: number;
-        account_currency_code: string;
-        account_currency_decimals: number;
-      }>(
-        `SELECT r.*, a.currency_code AS account_currency_code, a.currency_decimals AS account_currency_decimals
-         FROM recurring_rules r
-         JOIN accounts a ON a.id = r.account_id
-         WHERE r.is_active = 1 AND r.next_run_at <= ?;`,
-        nowIso,
+    const db = await getDb();
+    let debitAmountMinor = rule.amountMinor;
+    if (rule.currencyCode !== rule.accountCurrencyCode) {
+      const settingRows = await db.getAllAsync<{ key: string; value: string }>(
+        'SELECT key, value FROM app_settings;',
       );
-
-      let fxSettings: AppSettings | null = null;
-      if (
-        dueRules.some(
-          (r) => r.currency_code && r.currency_code !== r.account_currency_code,
-        )
-      ) {
-        const settingRows = await db.getAllAsync<{ key: string; value: string }>(
-          'SELECT key, value FROM app_settings;',
-        );
-        const map = new Map(settingRows.map((s) => [s.key, s.value]));
-        let ratesMap: Record<string, number> = {};
-        try {
-          const parsed = JSON.parse(map.get('exchange_rates_json') ?? '{}') as unknown;
-          if (parsed && typeof parsed === 'object') {
-            ratesMap = parsed as Record<string, number>;
-          }
-        } catch {
-          ratesMap = {};
+      const map = new Map(settingRows.map((s) => [s.key, s.value]));
+      let ratesMap: Record<string, number> = {};
+      try {
+        const parsed = JSON.parse(map.get('exchange_rates_json') ?? '{}') as unknown;
+        if (parsed && typeof parsed === 'object') {
+          ratesMap = parsed as Record<string, number>;
         }
-        fxSettings = {
-          currencySymbol: map.get('currency_symbol') || '$',
-          currencyDecimals: Number.parseInt(map.get('currency_decimals') ?? '2', 10) || 2,
-          secondaryCurrencySymbol: map.get('secondary_currency_symbol')?.trim() || null,
-          secondaryCurrencyDecimals:
-            Number.parseInt(map.get('secondary_currency_decimals') ?? '2', 10) || 2,
-          exchangeRate: Number.parseFloat(map.get('exchange_rate') ?? '1') || 1,
-          exchangeRateUpdatedAt: map.get('exchange_rate_updated_at') ?? null,
-          ratesMap,
-          hideBalances: false,
-          biometricLock: false,
-          dailyReminder: false,
-          dailyReminderTime: '21:00',
-          lastAccountId: null,
-          themeMode: 'system',
-        };
+      } catch {
+        ratesMap = {};
       }
+      const fxSettings: AppSettings = {
+        currencySymbol: map.get('currency_symbol') || '$',
+        currencyDecimals: Number.parseInt(map.get('currency_decimals') ?? '2', 10) || 2,
+        secondaryCurrencySymbol: map.get('secondary_currency_symbol')?.trim() || null,
+        secondaryCurrencyDecimals:
+          Number.parseInt(map.get('secondary_currency_decimals') ?? '2', 10) || 2,
+        exchangeRate: Number.parseFloat(map.get('exchange_rate') ?? '1') || 1,
+        exchangeRateUpdatedAt: map.get('exchange_rate_updated_at') ?? null,
+        ratesMap,
+        hideBalances: false,
+        biometricLock: false,
+        dailyReminder: false,
+        dailyReminderTime: '21:00',
+        lastAccountId: null,
+        themeMode: 'system',
+      };
+      debitAmountMinor =
+        convertBetweenCurrencies(
+          rule.amountMinor,
+          rule.currencyCode,
+          rule.currencyDecimals,
+          rule.accountCurrencyCode,
+          rule.accountCurrencyDecimals,
+          fxSettings,
+        ) ?? rule.amountMinor;
+    }
 
-      let createdCount = 0;
-      for (const rule of dueRules) {
-        const debitAmountMinor =
-          rule.currency_code &&
-          rule.currency_code !== rule.account_currency_code &&
-          fxSettings
-            ? (convertBetweenCurrencies(
-                rule.amount_minor,
-                rule.currency_code,
-                rule.currency_decimals ?? 2,
-                rule.account_currency_code || '$',
-                rule.account_currency_decimals ?? 2,
-                fxSettings,
-              ) ?? rule.amount_minor)
-            : rule.amount_minor;
-        let nextRun = rule.next_run_at;
-        let paidCount = rule.paid_count ?? 0;
-        const totalPayments = rule.total_payments ?? null;
-        let iterations = 0;
-        while (nextRun <= nowIso && iterations < 60) {
-          if (totalPayments !== null && paidCount >= totalPayments) {
-            await db.runAsync('UPDATE recurring_rules SET is_active = 0 WHERE id = ?;', rule.id);
-            break;
-          }
-          await transactionRepo.create({
-            type: rule.type,
-            amountMinor: debitAmountMinor,
-            toAmountMinor: rule.to_amount_minor ?? null,
-            accountId: rule.account_id,
-            toAccountId: rule.to_account_id,
-            categoryId: rule.category_id,
-            note: rule.note,
-            transactedAt: nextRun,
-          });
-          createdCount += 1;
-          iterations += 1;
-          paidCount += 1;
-          nextRun = nextRunAfter(nextRun, rule.frequency, rule.day_of_month);
-          const completed = totalPayments !== null && paidCount >= totalPayments;
-          await db.runAsync(
-            'UPDATE recurring_rules SET next_run_at = ?, paid_count = ?, is_active = ? WHERE id = ?;',
-            nextRun,
-            paidCount,
-            completed ? 0 : 1,
-            rule.id,
-          );
-          if (completed) break;
-        }
-      }
-
-      if (createdCount > 0) {
-        dbEvents.emit('recurring');
-        void this.list().then(syncRecurringNotifications);
-      }
-      return createdCount;
-    })().finally(() => {
-      inFlightRunDue = null;
+    await transactionRepo.create({
+      type: rule.type,
+      amountMinor: debitAmountMinor,
+      toAmountMinor: rule.toAmountMinor,
+      accountId: rule.accountId,
+      toAccountId: rule.toAccountId,
+      categoryId: rule.categoryId,
+      recurringRuleId: rule.id,
+      note: rule.note,
+      transactedAt: new Date().toISOString(),
     });
 
-    return inFlightRunDue;
+    const nextPaidCount = rule.paidCount + 1;
+    const nextRun = nextRunAfter(rule.nextRunAt, rule.frequency, rule.dayOfMonth);
+    const completed = rule.totalPayments !== null && nextPaidCount >= rule.totalPayments;
+
+    await db.runAsync(
+      'UPDATE recurring_rules SET next_run_at = ?, paid_count = ?, is_active = ? WHERE id = ?;',
+      nextRun,
+      nextPaidCount,
+      completed ? 0 : 1,
+      rule.id,
+    );
+
+    dbEvents.emit('recurring');
+    void this.list().then(syncRecurringNotifications);
+  },
+
+  async revokePayment(ruleId: string, transactionId: string): Promise<void> {
+    const rule = await this.getById(ruleId);
+    if (!rule) return;
+
+    await transactionRepo.remove(transactionId);
+
+    const db = await getDb();
+    const prevRun = prevRunAfter(rule.nextRunAt, rule.frequency, rule.dayOfMonth);
+    const prevPaidCount = Math.max(0, rule.paidCount - 1);
+
+    await db.runAsync(
+      'UPDATE recurring_rules SET next_run_at = ?, paid_count = ?, is_active = 1 WHERE id = ?;',
+      prevRun,
+      prevPaidCount,
+      rule.id,
+    );
+
+    dbEvents.emit('recurring');
+    void this.list().then(syncRecurringNotifications);
   },
 };

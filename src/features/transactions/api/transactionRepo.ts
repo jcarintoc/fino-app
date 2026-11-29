@@ -23,6 +23,7 @@ interface TransactionDetailRow {
   account_id: string;
   to_account_id: string | null;
   category_id: string | null;
+  recurring_rule_id: string | null;
   note: string | null;
   transacted_at: string;
   created_at: string;
@@ -47,6 +48,7 @@ function mapDetailRow(row: TransactionDetailRow): TransactionWithDetails {
     accountId: row.account_id,
     toAccountId: row.to_account_id,
     categoryId: row.category_id,
+    recurringRuleId: row.recurring_rule_id ?? null,
     note: row.note,
     transactedAt: row.transacted_at,
     createdAt: row.created_at,
@@ -147,6 +149,16 @@ export const transactionRepo = {
       `${DETAIL_SELECT} WHERE t.account_id = ? OR t.to_account_id = ? ORDER BY t.transacted_at DESC, t.created_at DESC LIMIT ?;`,
       accountId,
       accountId,
+      limit,
+    );
+    return rows.map(mapDetailRow);
+  },
+
+  async listByRecurringRule(ruleId: string, limit = 50): Promise<TransactionWithDetails[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<TransactionDetailRow>(
+      `${DETAIL_SELECT} WHERE t.recurring_rule_id = ? ORDER BY t.transacted_at DESC, t.created_at DESC LIMIT ?;`,
+      ruleId,
       limit,
     );
     return rows.map(mapDetailRow);
@@ -276,8 +288,8 @@ export const transactionRepo = {
     await db.withTransactionAsync(async () => {
       await db.runAsync(
         `INSERT INTO transactions (
-          id, type, amount_minor, to_amount_minor, account_id, to_account_id, category_id, note, transacted_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          id, type, amount_minor, to_amount_minor, account_id, to_account_id, category_id, recurring_rule_id, note, transacted_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         id,
         input.type,
         input.amountMinor,
@@ -285,6 +297,7 @@ export const transactionRepo = {
         input.accountId,
         input.type === 'transfer' ? input.toAccountId : null,
         input.type === 'transfer' ? null : input.categoryId,
+        input.recurringRuleId ?? null,
         input.note?.trim() || null,
         input.transactedAt,
         now,

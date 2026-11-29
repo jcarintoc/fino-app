@@ -1,16 +1,22 @@
-import { IconSearch, IconX } from '@tabler/icons-react-native';
-import React from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable as RNPressable, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { IconSearch, IconX } from "@tabler/icons-react-native";
+import React from "react";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable as RNPressable,
+  StyleSheet,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Box } from '@/components/ui/box';
-import { Divider } from '@/components/ui/divider';
-import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
-import { Input, InputField } from '@/components/ui/input';
-import { Pressable } from '@/components/ui/pressable';
-import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
+import { Box } from "@/components/ui/box";
+import { Divider } from "@/components/ui/divider";
+import { HStack } from "@/components/ui/hstack";
+import { Icon } from "@/components/ui/icon";
+import { Input, InputField } from "@/components/ui/input";
+import { Pressable } from "@/components/ui/pressable";
+import { Text } from "@/components/ui/text";
+import { VStack } from "@/components/ui/vstack";
 
 interface CommandDialogProps {
   isOpen: boolean;
@@ -18,7 +24,11 @@ interface CommandDialogProps {
   children: React.ReactNode;
 }
 
-export function CommandDialog({ isOpen, onClose, children }: CommandDialogProps) {
+export function CommandDialog({
+  isOpen,
+  onClose,
+  children,
+}: CommandDialogProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -31,7 +41,7 @@ export function CommandDialog({ isOpen, onClose, children }: CommandDialogProps)
     >
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <Box className="flex-1 bg-black/50">
           <RNPressable style={StyleSheet.absoluteFill} onPress={onClose} />
@@ -39,7 +49,7 @@ export function CommandDialog({ isOpen, onClose, children }: CommandDialogProps)
             style={{
               marginTop: insets.top + 12,
               marginBottom: Math.max(insets.bottom, 16) + 12,
-              maxHeight: '84%',
+              maxHeight: "84%",
             }}
             className="mx-4 overflow-hidden rounded-2xl border border-border bg-popover"
           >
@@ -61,7 +71,7 @@ interface CommandInputProps {
 export function CommandInput({
   value,
   onChangeText,
-  placeholder = 'Type a command or search...',
+  placeholder = "Type a command or search...",
   onClose,
 }: CommandInputProps) {
   return (
@@ -79,7 +89,7 @@ export function CommandInput({
         </Input>
         {value.length > 0 ? (
           <Pressable
-            onPress={() => onChangeText('')}
+            onPress={() => onChangeText("")}
             accessibilityLabel="Clear search"
             className="rounded-md p-1.5 data-[active=true]:bg-muted"
           >
@@ -124,15 +134,25 @@ export function CommandItem({
         <HStack space="sm" className="flex-1 items-center pr-2">
           {leading}
           <VStack className="flex-1">
-            {typeof label === 'string' ? (
-              <Text size="sm" isTruncated numberOfLines={1} className="font-medium text-foreground">
+            {typeof label === "string" ? (
+              <Text
+                size="sm"
+                isTruncated
+                numberOfLines={1}
+                className="font-medium text-foreground translate-y-2"
+              >
                 {label}
               </Text>
             ) : (
               label
             )}
             {subtitle ? (
-              <Text size="2xs" isTruncated numberOfLines={1} className="text-muted-foreground">
+              <Text
+                size="2xs"
+                isTruncated
+                numberOfLines={1}
+                className="text-muted-foreground"
+              >
                 {subtitle}
               </Text>
             ) : null}

@@ -1,4 +1,6 @@
 import {
+  IconArrowBackUp,
+  IconCheck,
   IconPencil,
   IconPlayerPause,
   IconPlayerPlay,
@@ -26,6 +28,7 @@ import { Progress, ProgressFilledTrack } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import {
+  daysUntilRenewal,
   describeFrequency,
   formatRenewalCountdown,
   getInstallmentProgress,
@@ -59,20 +62,16 @@ export function SubscriptionDetailScreen({
   const [loaded, setLoaded] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [markingPaid, setMarkingPaid] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState<TransactionWithDetails | null>(
+    null,
+  );
 
   const reload = useCallback(async () => {
     const found = await recurringRepo.getById(subscriptionId);
     setRule(found);
     if (found) {
-      const history = await transactionRepo.listFiltered(
-        {
-          type: found.type,
-          accountId: found.accountId,
-          categoryId: found.categoryId,
-          query: found.note ?? undefined,
-        },
-        20,
-      );
+      const history = await transactionRepo.listByRecurringRule(found.id, 30);
       setPayments(history);
     } else {
       setPayments([]);
@@ -113,6 +112,7 @@ export function SubscriptionDetailScreen({
   const title = rule.note || rule.categoryName || "Subscription";
   const installment = getInstallmentProgress(rule);
   const isCompleted = installment?.isCompleted ?? false;
+  const isOverdue = rule.isActive && daysUntilRenewal(rule.nextRunAt) < 0;
 
   return (
     <ScreenContainer scrollable contentClassName="gap-6 pb-8">
@@ -153,7 +153,7 @@ export function SubscriptionDetailScreen({
               </Text>
               <Text
                 size="xs"
-                className="text-muted-foreground"
+                className={isOverdue ? "font-medium text-destructive" : "text-muted-foreground"}
                 numberOfLines={1}
               >
                 {rule.isActive
@@ -163,9 +163,19 @@ export function SubscriptionDetailScreen({
             </VStack>
           </HStack>
 
-          <Badge variant={rule.isActive ? "default" : "secondary"}>
+          <Badge
+            variant={
+              isOverdue ? "destructive" : rule.isActive ? "default" : "secondary"
+            }
+          >
             <BadgeText>
-              {rule.isActive ? "Active" : isCompleted ? "Completed" : "Paused"}
+              {isOverdue
+                ? "Overdue"
+                : rule.isActive
+                  ? "Active"
+                  : isCompleted
+                    ? "Completed"
+                    : "Paused"}
             </BadgeText>
           </Badge>
         </HStack>
@@ -223,6 +233,25 @@ export function SubscriptionDetailScreen({
         ))}
       </SettingsGroup>
 
+      {rule.isActive ? (
+        <Button
+          size="lg"
+          isDisabled={markingPaid}
+          onPress={async () => {
+            setMarkingPaid(true);
+            try {
+              await recurringRepo.markAsPaid(rule.id);
+            } finally {
+              setMarkingPaid(false);
+            }
+          }}
+          className="rounded-2xl"
+        >
+          <ButtonIcon as={IconCheck} />
+          <ButtonText>{markingPaid ? "Recording..." : "Mark as paid"}</ButtonText>
+        </Button>
+      ) : null}
+
       <HStack space="sm">
         {!isCompleted ? (
           <Button
@@ -247,13 +276,26 @@ export function SubscriptionDetailScreen({
       </HStack>
 
       <VStack space="sm">
-        <Text
-          size="xs"
-          bold
-          className="px-1 uppercase tracking-wider text-muted-foreground"
-        >
-          Payment history
-        </Text>
+        <HStack className="items-center justify-between px-1">
+          <Text
+            size="xs"
+            bold
+            className="uppercase tracking-wider text-muted-foreground"
+          >
+            Payment history
+          </Text>
+          {payments.length > 0 ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => setRevokeTarget(payments[0])}
+              className="h-7 px-2"
+            >
+              <ButtonIcon as={IconArrowBackUp} className="text-destructive" />
+              <ButtonText className="text-destructive">Mark unpaid</ButtonText>
+            </Button>
+          ) : null}
+        </HStack>
         {payments.length === 0 ? (
           <Card size="sm" className="items-center rounded-2xl px-6 py-6">
             <Text size="xs" className="text-muted-foreground">
@@ -315,6 +357,48 @@ export function SubscriptionDetailScreen({
                 }}
               >
                 <ButtonText>Delete</ButtonText>
+              </Button>
+            </HStack>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        isOpen={revokeTarget !== null}
+        onClose={() => setRevokeTarget(null)}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Heading size="md" bold className="text-foreground">
+              Mark payment as unpaid?
+            </Heading>
+          </AlertDialogHeader>
+          <AlertDialogBody className="py-3">
+            <Text size="sm" className="text-muted-foreground">
+              This will remove the logged transaction, restore your wallet balance, and move the due date back by one cycle.
+            </Text>
+          </AlertDialogBody>
+          <AlertDialogFooter>
+            <HStack space="sm" className="w-full justify-end">
+              <Button
+                variant="outline"
+                size="sm"
+                onPress={() => setRevokeTarget(null)}
+              >
+                <ButtonText>Cancel</ButtonText>
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                onPress={async () => {
+                  if (revokeTarget) {
+                    await recurringRepo.revokePayment(rule.id, revokeTarget.id);
+                  }
+                  setRevokeTarget(null);
+                }}
+              >
+                <ButtonText>Mark unpaid</ButtonText>
               </Button>
             </HStack>
           </AlertDialogFooter>

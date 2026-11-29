@@ -197,6 +197,16 @@ export async function initializeDatabase(): Promise<void> {
       });
     }
 
+    if (currentVersion < 10) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          ALTER TABLE transactions ADD COLUMN recurring_rule_id TEXT NULL REFERENCES recurring_rules(id) ON DELETE SET NULL;
+          CREATE INDEX IF NOT EXISTS idx_txn_recurring_rule_id ON transactions(recurring_rule_id);
+          PRAGMA user_version = 10;
+        `);
+      });
+    }
+
     await seedDatabase(db);
   })();
 

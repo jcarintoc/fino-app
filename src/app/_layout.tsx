@@ -6,7 +6,7 @@ import * as QuickActions from 'expo-quick-actions';
 import { useQuickActionRouting } from 'expo-quick-actions/router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { Appearance, AppState, Platform, useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Box } from '@/components/ui/box';
@@ -49,7 +49,6 @@ export default function RootLayout() {
     (async () => {
       try {
         await initializeDatabase();
-        await recurringRepo.runDue();
         const db = await getDb();
         const settingRows = await db.getAllAsync<{ key: string; value: string }>(
           "SELECT key, value FROM app_settings WHERE key IN ('theme_mode', 'daily_reminder', 'daily_reminder_time');",
@@ -108,18 +107,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!dbReady) return;
-    const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') {
-        void recurringRepo.runDue();
-      }
-    });
     const Notifications = getNotifications();
     const notifSub = Notifications?.addNotificationResponseReceivedListener((response) => {
       const url = response.notification.request.content.data?.url;
       router.push(typeof url === 'string' ? (url as '/transaction/new') : '/transaction/new');
     });
     return () => {
-      sub.remove();
       notifSub?.remove();
     };
   }, [dbReady]);

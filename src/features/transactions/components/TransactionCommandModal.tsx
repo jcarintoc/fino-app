@@ -3,38 +3,38 @@ import {
   IconChevronDown,
   IconTransfer,
   IconX,
-} from '@tabler/icons-react-native';
-import { router } from 'expo-router';
-import React, { useState } from 'react';
-import { ScrollView } from 'react-native';
+} from "@tabler/icons-react-native";
+import { router } from "expo-router";
+import { useState } from "react";
+import { ScrollView } from "react-native";
 
-import { Box } from '@/components/ui/box';
-import { Button, ButtonText } from '@/components/ui/button';
-import { Divider } from '@/components/ui/divider';
-import { HStack } from '@/components/ui/hstack';
-import { Icon } from '@/components/ui/icon';
-import { Pressable } from '@/components/ui/pressable';
-import { ScrollView as GluestackScrollView } from '@/components/ui/scroll-view';
-import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
-import { CategoryFilterPicker } from '@/features/categories/components/CategoryFilterPicker';
-import { WalletPicker } from '@/features/wallets/components/WalletPicker';
+import { Box } from "@/components/ui/box";
+import { Button, ButtonText } from "@/components/ui/button";
+import { Divider } from "@/components/ui/divider";
+import { HStack } from "@/components/ui/hstack";
+import { Icon } from "@/components/ui/icon";
+import { Pressable } from "@/components/ui/pressable";
+import { ScrollView as GluestackScrollView } from "@/components/ui/scroll-view";
+import { Text } from "@/components/ui/text";
+import { VStack } from "@/components/ui/vstack";
+import { CategoryFilterPicker } from "@/features/categories/components/CategoryFilterPicker";
+import { WalletPicker } from "@/features/wallets/components/WalletPicker";
 import {
   CommandDialog,
   CommandInput,
   CommandItem,
-} from '@/shared/components/Command';
-import { getIconComponent } from '@/shared/constants/iconMap';
-import type { AppSettings } from '@/shared/hooks/useSettings';
-import { formatTime, getDayLabel, toLocalDateKey } from '@/shared/utils/date';
-import { formatSignedMoney } from '@/shared/utils/money';
+} from "@/shared/components/Command";
+import { getIconComponent } from "@/shared/constants/iconMap";
+import type { AppSettings } from "@/shared/hooks/useSettings";
+import { formatTime, getDayLabel, toLocalDateKey } from "@/shared/utils/date";
+import { formatSignedMoney } from "@/shared/utils/money";
 
 import type {
   DateFilterPreset,
   TransactionFilters,
   TransactionType,
   TransactionWithDetails,
-} from '../types/transaction.types';
+} from "../types/transaction.types";
 
 interface TransactionCommandModalProps {
   isOpen: boolean;
@@ -47,20 +47,20 @@ interface TransactionCommandModalProps {
   settings: AppSettings;
 }
 
-type FilterFacet = 'period' | 'type' | 'wallet' | 'category';
+type FilterFacet = "period" | "type" | "wallet" | "category";
 
 const DATE_PRESETS: { key: DateFilterPreset; label: string }[] = [
-  { key: 'all', label: 'All Time' },
-  { key: 'today', label: 'Today' },
-  { key: 'week', label: '7 Days' },
-  { key: 'month', label: 'This Month' },
+  { key: "all", label: "All Time" },
+  { key: "today", label: "Today" },
+  { key: "week", label: "7 Days" },
+  { key: "month", label: "This Month" },
 ];
 
-const TYPE_OPTIONS: { key: TransactionType | 'all'; label: string }[] = [
-  { key: 'all', label: 'All Types' },
-  { key: 'expense', label: 'Expense' },
-  { key: 'income', label: 'Income' },
-  { key: 'transfer', label: 'Transfer' },
+const TYPE_OPTIONS: { key: TransactionType | "all"; label: string }[] = [
+  { key: "all", label: "All Types" },
+  { key: "expense", label: "Expense" },
+  { key: "income", label: "Income" },
+  { key: "transfer", label: "Transfer" },
 ];
 
 export function TransactionCommandModal({
@@ -81,9 +81,9 @@ export function TransactionCommandModal({
   };
 
   const periodLabel =
-    DATE_PRESETS.find((d) => d.key === filters.datePreset)?.label ?? 'Period';
+    DATE_PRESETS.find((d) => d.key === filters.datePreset)?.label ?? "Period";
   const typeLabel =
-    TYPE_OPTIONS.find((t) => t.key === filters.type)?.label ?? 'Type';
+    TYPE_OPTIONS.find((t) => t.key === filters.type)?.label ?? "Type";
 
   const facets: {
     key: FilterFacet;
@@ -92,46 +92,46 @@ export function TransactionCommandModal({
     hidden?: boolean;
   }[] = [
     {
-      key: 'period',
-      label: filters.datePreset === 'all' ? 'Period' : periodLabel,
-      isActive: filters.datePreset !== 'all',
+      key: "period",
+      label: filters.datePreset === "all" ? "Period" : periodLabel,
+      isActive: filters.datePreset !== "all",
     },
     {
-      key: 'type',
-      label: filters.type === 'all' ? 'Type' : typeLabel,
-      isActive: filters.type !== 'all',
+      key: "type",
+      label: filters.type === "all" ? "Type" : typeLabel,
+      isActive: filters.type !== "all",
     },
     {
-      key: 'wallet',
-      label: filters.accountId ? 'Wallet · 1' : 'Wallet',
+      key: "wallet",
+      label: filters.accountId ? "Wallet · 1" : "Wallet",
       isActive: filters.accountId !== null,
     },
     {
-      key: 'category',
-      label: filters.categoryId ? 'Category · 1' : 'Category',
+      key: "category",
+      label: filters.categoryId ? "Category · 1" : "Category",
       isActive: filters.categoryId !== null,
-      hidden: filters.type === 'transfer',
+      hidden: filters.type === "transfer",
     },
   ];
 
   const pillFacet =
-    activeFacet === 'period'
+    activeFacet === "period"
       ? {
           options: DATE_PRESETS,
           activeKey: filters.datePreset,
           onPick: (key: string) =>
             onChange({ ...filters, datePreset: key as DateFilterPreset }),
         }
-      : activeFacet === 'type'
+      : activeFacet === "type"
         ? {
             options: TYPE_OPTIONS,
             activeKey: filters.type,
             onPick: (key: string) => {
-              const nextType = key as TransactionType | 'all';
+              const nextType = key as TransactionType | "all";
               onChange({
                 ...filters,
                 type: nextType,
-                categoryId: nextType === 'transfer' ? null : filters.categoryId,
+                categoryId: nextType === "transfer" ? null : filters.categoryId,
               });
             },
           }
@@ -164,25 +164,31 @@ export function TransactionCommandModal({
                   <Pressable
                     key={facet.key}
                     onPress={() =>
-                      setActiveFacet((prev) => (prev === facet.key ? null : facet.key))
+                      setActiveFacet((prev) =>
+                        prev === facet.key ? null : facet.key,
+                      )
                     }
                     className={`flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${
                       highlighted
-                        ? 'border-primary bg-primary/10'
-                        : 'border-border bg-card'
+                        ? "border-primary bg-primary/10"
+                        : "border-border bg-card"
                     }`}
                   >
                     <Text
                       size="xs"
                       bold={highlighted}
-                      className={highlighted ? 'text-primary' : 'text-foreground'}
+                      className={
+                        highlighted ? "text-primary" : "text-foreground"
+                      }
                     >
                       {facet.label}
                     </Text>
                     <Icon
                       as={IconChevronDown}
                       size="2xs"
-                      className={highlighted ? 'text-primary' : 'text-muted-foreground'}
+                      className={
+                        highlighted ? "text-primary" : "text-muted-foreground"
+                      }
                     />
                   </Pressable>
                 );
@@ -222,13 +228,15 @@ export function TransactionCommandModal({
                       setActiveFacet(null);
                     }}
                     className={`rounded-lg border px-2.5 py-1.5 ${
-                      active ? 'border-primary bg-primary/10' : 'border-border bg-background'
+                      active
+                        ? "border-primary bg-primary/10"
+                        : "border-border bg-background"
                     }`}
                   >
                     <Text
                       size="xs"
                       bold={active}
-                      className={active ? 'text-primary' : 'text-foreground'}
+                      className={active ? "text-primary" : "text-foreground"}
                     >
                       {opt.label}
                     </Text>
@@ -239,7 +247,7 @@ export function TransactionCommandModal({
           </ScrollView>
         ) : null}
 
-        {activeFacet === 'wallet' ? (
+        {activeFacet === "wallet" ? (
           <Box className="px-3 pt-2">
             <WalletPicker
               selectedId={filters.accountId}
@@ -254,10 +262,10 @@ export function TransactionCommandModal({
           </Box>
         ) : null}
 
-        {activeFacet === 'category' && filters.type !== 'transfer' ? (
+        {activeFacet === "category" && filters.type !== "transfer" ? (
           <Box className="px-3 pt-2">
             <CategoryFilterPicker
-              type={filters.type === 'all' ? undefined : filters.type}
+              type={filters.type === "all" ? undefined : filters.type}
               selectedId={filters.categoryId}
               onSelect={(categoryId) => {
                 onChange({ ...filters, categoryId });
@@ -292,19 +300,33 @@ export function TransactionCommandModal({
             </Box>
           ) : (
             previewItems.map((txn) => {
-              const isTransfer = txn.type === 'transfer';
+              const isTransfer = txn.type === "transfer";
               const label = isTransfer ? (
-                <HStack space="xs" className="items-center">
-                  <Text size="sm" isTruncated numberOfLines={1} className="shrink font-medium text-foreground">
+                <HStack space="xs" className="items-center translate-y-2">
+                  <Text
+                    size="sm"
+                    isTruncated
+                    numberOfLines={1}
+                    className="shrink font-medium text-foreground"
+                  >
                     {txn.accountName}
                   </Text>
-                  <Icon as={IconArrowRight} size="xs" className="text-muted-foreground" />
-                  <Text size="sm" isTruncated numberOfLines={1} className="shrink font-medium text-foreground">
-                    {txn.toAccountName ?? 'Wallet'}
+                  <Icon
+                    as={IconArrowRight}
+                    size="xs"
+                    className="text-muted-foreground"
+                  />
+                  <Text
+                    size="sm"
+                    isTruncated
+                    numberOfLines={1}
+                    className="shrink font-medium text-foreground"
+                  >
+                    {txn.toAccountName ?? "Wallet"}
                   </Text>
                 </HStack>
               ) : (
-                txn.categoryName ?? 'Uncategorized'
+                (txn.categoryName ?? "Uncategorized")
               );
               const subtitle = [
                 txn.note,
@@ -312,14 +334,14 @@ export function TransactionCommandModal({
                 `${getDayLabel(toLocalDateKey(txn.transactedAt))} · ${formatTime(txn.transactedAt)}`,
               ]
                 .filter(Boolean)
-                .join(' · ');
+                .join(" · ");
 
               const amountColor =
-                txn.type === 'income'
-                  ? 'text-primary'
-                  : txn.type === 'transfer'
-                    ? 'text-info'
-                    : 'text-foreground';
+                txn.type === "income"
+                  ? "text-primary"
+                  : txn.type === "transfer"
+                    ? "text-info"
+                    : "text-foreground";
 
               return (
                 <CommandItem
@@ -332,7 +354,7 @@ export function TransactionCommandModal({
                         as={
                           isTransfer
                             ? IconTransfer
-                            : getIconComponent(txn.categoryIcon ?? 'tag')
+                            : getIconComponent(txn.categoryIcon ?? "tag")
                         }
                         size="sm"
                         className="text-foreground"
@@ -345,7 +367,8 @@ export function TransactionCommandModal({
                         txn.amountMinor,
                         txn.type,
                         txn.accountCurrencyCode || settings.currencySymbol,
-                        txn.accountCurrencyDecimals ?? settings.currencyDecimals,
+                        txn.accountCurrencyDecimals ??
+                          settings.currencyDecimals,
                       )}
                     </Text>
                   }
@@ -363,10 +386,10 @@ export function TransactionCommandModal({
       <Divider />
       <HStack className="items-center justify-between px-3.5 py-2.5">
         <Text size="xs" className="text-muted-foreground">
-          {items.length} {items.length === 1 ? 'entry' : 'entries'}
+          {items.length} {items.length === 1 ? "entry" : "entries"}
         </Text>
         <Button size="sm" onPress={close} className="rounded-lg">
-          <ButtonText>{hasActiveFilters ? 'Apply to Feed' : 'Done'}</ButtonText>
+          <ButtonText>{hasActiveFilters ? "Apply to Feed" : "Done"}</ButtonText>
         </Button>
       </HStack>
     </CommandDialog>

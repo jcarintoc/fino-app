@@ -47,6 +47,7 @@ interface TransactionRow {
   account_id: string;
   to_account_id: string | null;
   category_id: string | null;
+  recurring_rule_id?: string | null;
   note: string | null;
   transacted_at: string;
   created_at: string;
@@ -62,6 +63,7 @@ interface TemplateRow {
   account_id: string;
   to_account_id: string | null;
   category_id: string | null;
+  recurring_rule_id?: string | null;
   note: string | null;
   sort_order: number;
   created_at: string;
@@ -77,6 +79,7 @@ interface RecurringRow {
   account_id: string;
   to_account_id: string | null;
   category_id: string | null;
+  recurring_rule_id?: string | null;
   note: string | null;
   frequency: string;
   day_of_month: number | null;
@@ -246,8 +249,8 @@ export const backupService = {
       for (const t of transactions) {
         await db.runAsync(
           `INSERT INTO transactions (
-            id, type, amount_minor, to_amount_minor, account_id, to_account_id, category_id, note, transacted_at, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            id, type, amount_minor, to_amount_minor, account_id, to_account_id, category_id, recurring_rule_id, note, transacted_at, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           t.id,
           t.type,
           t.amount_minor,
@@ -255,6 +258,7 @@ export const backupService = {
           t.account_id,
           t.to_account_id,
           t.category_id,
+          t.recurring_rule_id ?? null,
           t.note,
           t.transacted_at,
           t.created_at,

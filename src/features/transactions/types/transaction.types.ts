@@ -8,6 +8,7 @@ export interface Transaction {
   accountId: string;
   toAccountId: string | null;
   categoryId: string | null;
+  recurringRuleId?: string | null;
   note: string | null;
   transactedAt: string;
   createdAt: string;
@@ -40,6 +41,7 @@ export interface TransactionInput {
   accountId: string;
   toAccountId: string | null;
   categoryId: string | null;
+  recurringRuleId?: string | null;
   note: string | null;
   transactedAt: string;
 }

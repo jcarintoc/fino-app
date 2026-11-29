@@ -1,12 +1,11 @@
-import React from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView } from "react-native";
 
-import { HStack } from '@/components/ui/hstack';
-import { Pressable } from '@/components/ui/pressable';
-import { Text } from '@/components/ui/text';
+import { HStack } from "@/components/ui/hstack";
+import { Pressable } from "@/components/ui/pressable";
+import { Text } from "@/components/ui/text";
 
-import { useCategories } from '../hooks/useCategories';
-import type { CategoryType } from '../types/category.types';
+import { useCategories } from "../hooks/useCategories";
+import type { CategoryType } from "../types/category.types";
 
 interface CategoryFilterPickerProps {
   type?: CategoryType;
@@ -36,16 +35,16 @@ export function CategoryFilterPicker({
               onPress={() => onSelect(active ? null : cat.id)}
               className={`rounded-full border px-3 py-1.5 ${
                 active
-                  ? 'border-primary bg-primary/10'
-                  : 'border-border bg-card'
+                  ? "border-primary bg-primary/10"
+                  : "border-border bg-card"
               }`}
             >
               <Text
                 size="xs"
                 bold={active}
-                className={active ? 'text-primary' : 'text-foreground'}
+                className={active ? "text-primary" : "text-foreground"}
               >
-                {cat.name}
+                {cat.icon} {cat.name}
               </Text>
             </Pressable>
           );
