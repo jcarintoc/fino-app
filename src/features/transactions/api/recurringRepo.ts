@@ -4,6 +4,7 @@ import { getDb } from '@/db/client';
 import { dbEvents } from '@/shared/events/dbEvents';
 import type { AppSettings } from '@/shared/hooks/useSettings';
 import { convertBetweenCurrencies } from '@/shared/utils/money';
+import { syncRecurringNotifications } from '@/shared/utils/reminders';
 
 import type { TransactionType } from '../types/transaction.types';
 import { transactionRepo } from './transactionRepo';
@@ -316,6 +317,7 @@ export const recurringRepo = {
 
     dbEvents.emit('recurring');
     await this.runDue();
+    void this.list().then(syncRecurringNotifications);
     return id;
   },
 
@@ -352,6 +354,7 @@ export const recurringRepo = {
 
     dbEvents.emit('recurring');
     await this.runDue();
+    void this.list().then(syncRecurringNotifications);
   },
 
   async setActive(id: string, active: boolean): Promise<void> {
@@ -362,12 +365,14 @@ export const recurringRepo = {
       id,
     );
     dbEvents.emit('recurring');
+    void this.list().then(syncRecurringNotifications);
   },
 
   async remove(id: string): Promise<void> {
     const db = await getDb();
     await db.runAsync('DELETE FROM recurring_rules WHERE id = ?;', id);
     dbEvents.emit('recurring');
+    void this.list().then(syncRecurringNotifications);
   },
 
   async runDue(now = new Date()): Promise<number> {
@@ -491,6 +496,7 @@ export const recurringRepo = {
 
       if (createdCount > 0) {
         dbEvents.emit('recurring');
+        void this.list().then(syncRecurringNotifications);
       }
       return createdCount;
     })().finally(() => {

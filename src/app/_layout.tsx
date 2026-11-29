@@ -16,7 +16,11 @@ import { getDb } from '@/db/client';
 import { initializeDatabase } from '@/db/migrations';
 import { recurringRepo } from '@/features/transactions/api/recurringRepo';
 import { BiometricGate } from '@/shared/components/BiometricGate';
-import { getNotifications, syncDailyReminderIfNeeded } from '@/shared/utils/reminders';
+import {
+  getNotifications,
+  syncDailyReminderIfNeeded,
+  syncRecurringNotifications,
+} from '@/shared/utils/reminders';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -59,6 +63,7 @@ export default function RootLayout() {
           map.get('daily_reminder') === '1',
           map.get('daily_reminder_time') || '21:00',
         );
+        void recurringRepo.list().then(syncRecurringNotifications);
         setDbReady(true);
       } catch (err) {
         setInitError(err instanceof Error ? err.message : 'Unable to start local storage.');
@@ -109,8 +114,9 @@ export default function RootLayout() {
       }
     });
     const Notifications = getNotifications();
-    const notifSub = Notifications?.addNotificationResponseReceivedListener(() => {
-      router.push('/transaction/new');
+    const notifSub = Notifications?.addNotificationResponseReceivedListener((response) => {
+      const url = response.notification.request.content.data?.url;
+      router.push(typeof url === 'string' ? (url as '/transaction/new') : '/transaction/new');
     });
     return () => {
       sub.remove();
