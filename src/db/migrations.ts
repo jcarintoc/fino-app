@@ -187,6 +187,16 @@ export async function initializeDatabase(): Promise<void> {
       });
     }
 
+    if (currentVersion < 9) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          ALTER TABLE recurring_rules ADD COLUMN total_payments INTEGER NULL;
+          ALTER TABLE recurring_rules ADD COLUMN paid_count INTEGER NOT NULL DEFAULT 0;
+          PRAGMA user_version = 9;
+        `);
+      });
+    }
+
     await seedDatabase(db);
   })();
 

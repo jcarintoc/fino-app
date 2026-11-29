@@ -82,6 +82,8 @@ interface RecurringRow {
   day_of_month: number | null;
   next_run_at: string;
   is_active: number;
+  total_payments?: number | null;
+  paid_count?: number;
   created_at: string;
 }
 
@@ -283,8 +285,8 @@ export const backupService = {
         await db.runAsync(
           `INSERT INTO recurring_rules (
             id, type, amount_minor, to_amount_minor, currency_code, currency_decimals,
-            account_id, to_account_id, category_id, note, frequency, day_of_month, next_run_at, is_active, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            account_id, to_account_id, category_id, note, frequency, day_of_month, next_run_at, is_active, total_payments, paid_count, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           r.id,
           r.type,
           r.amount_minor,
@@ -299,6 +301,8 @@ export const backupService = {
           r.day_of_month,
           r.next_run_at,
           r.is_active,
+          typeof r.total_payments === 'number' ? r.total_payments : null,
+          typeof r.paid_count === 'number' ? r.paid_count : 0,
           r.created_at,
         );
       }

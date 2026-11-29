@@ -22,11 +22,13 @@ import { Card } from "@/components/ui/card";
 import { Divider } from "@/components/ui/divider";
 import { Heading } from "@/components/ui/heading";
 import { HStack } from "@/components/ui/hstack";
+import { Progress, ProgressFilledTrack } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import {
   describeFrequency,
   formatRenewalCountdown,
+  getInstallmentProgress,
   recurringRepo,
   type RecurringRule,
 } from "@/features/transactions/api/recurringRepo";
@@ -39,6 +41,7 @@ import { ScreenContainer } from "@/shared/components/ScreenContainer";
 import { dbEvents } from "@/shared/events/dbEvents";
 import { useSettings } from "@/shared/hooks/useSettings";
 import { getDayLabel, toLocalDateKey } from "@/shared/utils/date";
+import { formatMoney } from "@/shared/utils/money";
 
 import { SettingsGroup, SettingsHeader } from "../components/SettingsList";
 import { SubscriptionFormModal } from "../components/SubscriptionFormModal";
@@ -108,11 +111,13 @@ export function SubscriptionDetailScreen({
   }
 
   const title = rule.note || rule.categoryName || "Subscription";
+  const installment = getInstallmentProgress(rule);
+  const isCompleted = installment?.isCompleted ?? false;
 
   return (
     <ScreenContainer scrollable contentClassName="gap-6 pb-8">
       <SettingsHeader
-        title="Subscription"
+        title={installment ? "Installment" : "Subscription"}
         right={
           <Button
             variant="outline"
@@ -159,7 +164,9 @@ export function SubscriptionDetailScreen({
           </HStack>
 
           <Badge variant={rule.isActive ? "default" : "secondary"}>
-            <BadgeText>{rule.isActive ? "Active" : "Paused"}</BadgeText>
+            <BadgeText>
+              {rule.isActive ? "Active" : isCompleted ? "Completed" : "Paused"}
+            </BadgeText>
           </Badge>
         </HStack>
 
@@ -174,6 +181,24 @@ export function SubscriptionDetailScreen({
           align="left"
           primarySize="3xl"
         />
+
+        {installment ? (
+          <VStack space="xs">
+            <HStack className="items-center justify-between">
+              <Text size="xs" className="font-medium text-muted-foreground">
+                {rule.paidCount} / {installment.totalPayments} paid
+              </Text>
+              <Text size="xs" className="font-medium text-muted-foreground">
+                {settings.hideBalances
+                  ? "••••"
+                  : `${formatMoney(installment.remainingMinor, rule.currencyCode, rule.currencyDecimals)} left`}
+              </Text>
+            </HStack>
+            <Progress value={installment.progressValue} className="h-2">
+              <ProgressFilledTrack />
+            </Progress>
+          </VStack>
+        ) : null}
       </Card>
 
       <SettingsGroup title="Details">
@@ -199,15 +224,17 @@ export function SubscriptionDetailScreen({
       </SettingsGroup>
 
       <HStack space="sm">
-        <Button
-          variant="outline"
-          size="default"
-          onPress={() => void recurringRepo.setActive(rule.id, !rule.isActive)}
-          className="flex-1 rounded-2xl"
-        >
-          <ButtonIcon as={rule.isActive ? IconPlayerPause : IconPlayerPlay} />
-          <ButtonText>{rule.isActive ? "Pause" : "Resume"}</ButtonText>
-        </Button>
+        {!isCompleted ? (
+          <Button
+            variant="outline"
+            size="default"
+            onPress={() => void recurringRepo.setActive(rule.id, !rule.isActive)}
+            className="flex-1 rounded-2xl"
+          >
+            <ButtonIcon as={rule.isActive ? IconPlayerPause : IconPlayerPlay} />
+            <ButtonText>{rule.isActive ? "Pause" : "Resume"}</ButtonText>
+          </Button>
+        ) : null}
         <Button
           variant="destructive"
           size="default"

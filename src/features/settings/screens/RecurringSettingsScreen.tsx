@@ -14,10 +14,12 @@ import { Card } from '@/components/ui/card';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
+import { Progress, ProgressFilledTrack } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import {
   formatRenewalCountdown,
+  getInstallmentProgress,
   RECURRING_FREQUENCIES,
   recurringRepo,
   totalMonthlyMinor,
@@ -70,7 +72,14 @@ export function RecurringSettingsScreen() {
   }, [reload]);
 
   const activeRules = rules.filter((r) => r.isActive);
-  const pausedRules = rules.filter((r) => !r.isActive);
+  const activeSubscriptions = activeRules.filter((r) => r.totalPayments === null);
+  const activeInstallments = activeRules.filter((r) => r.totalPayments !== null);
+  const pausedRules = rules.filter(
+    (r) => !r.isActive && (r.totalPayments === null || r.paidCount < r.totalPayments),
+  );
+  const completedRules = rules.filter(
+    (r) => !r.isActive && r.totalPayments !== null && r.paidCount >= r.totalPayments,
+  );
   const nextRule = activeRules[0] ?? null;
 
   const monthlyTotalMinor = totalMonthlyMinor(activeRules, settings);
@@ -83,6 +92,7 @@ export function RecurringSettingsScreen() {
           const cycleLabel =
             RECURRING_FREQUENCIES.find((f) => f.key === rule.frequency)?.label ??
             rule.frequency;
+          const installment = getInstallmentProgress(rule);
           return (
             <Pressable
               key={rule.id}
@@ -105,10 +115,27 @@ export function RecurringSettingsScreen() {
                 <VStack className="flex-1 gap-0.5">
                   <RuleTitle rule={rule} muted={!rule.isActive} />
                   <Text size="xs" className="text-muted-foreground" numberOfLines={1}>
-                    {rule.isActive
-                      ? `${cycleLabel} · ${formatRenewalCountdown(rule.nextRunAt)}`
-                      : `${cycleLabel} · Paused`}
+                    {installment
+                      ? installment.remainingPayments > 0
+                        ? `${rule.paidCount} / ${installment.totalPayments} paid · ${
+                            settings.hideBalances
+                              ? '••••'
+                              : formatMoney(
+                                  installment.remainingMinor,
+                                  rule.currencyCode,
+                                  rule.currencyDecimals,
+                                )
+                          } left`
+                        : `${rule.paidCount} / ${installment.totalPayments} paid · Completed`
+                      : rule.isActive
+                        ? `${cycleLabel} · ${formatRenewalCountdown(rule.nextRunAt)}`
+                        : `${cycleLabel} · Paused`}
                   </Text>
+                  {installment ? (
+                    <Progress value={installment.progressValue} className="mt-1 h-1.5">
+                      <ProgressFilledTrack />
+                    </Progress>
+                  ) : null}
                 </VStack>
               </HStack>
 
@@ -209,8 +236,16 @@ export function RecurringSettingsScreen() {
         </Card>
       ) : (
         <VStack space="xl">
-          {activeRules.length > 0 ? renderGroup(`Active (${activeRules.length})`, activeRules) : null}
+          {activeSubscriptions.length > 0
+            ? renderGroup(`Subscriptions (${activeSubscriptions.length})`, activeSubscriptions)
+            : null}
+          {activeInstallments.length > 0
+            ? renderGroup(`Installments (${activeInstallments.length})`, activeInstallments)
+            : null}
           {pausedRules.length > 0 ? renderGroup(`Paused (${pausedRules.length})`, pausedRules) : null}
+          {completedRules.length > 0
+            ? renderGroup(`Completed (${completedRules.length})`, completedRules)
+            : null}
         </VStack>
       )}
 

@@ -38,7 +38,7 @@ import { useWallets } from '@/features/wallets/hooks/useWallets';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { CURRENCY_PRESETS } from '@/shared/utils/currency';
 import { getDayLabel, toLocalDateKey } from '@/shared/utils/date';
-import { parseMoneyToMinor } from '@/shared/utils/money';
+import { formatMoney, parseMoneyToMinor } from '@/shared/utils/money';
 
 interface SubscriptionFormModalProps {
   editingRule: RecurringRule | null;
@@ -78,6 +78,15 @@ export function SubscriptionFormModal({
   const [categoryId, setCategoryId] = useState<string | null>(
     () => editingRule?.categoryId ?? null,
   );
+  const [planType, setPlanType] = useState<'subscription' | 'installment'>(() =>
+    editingRule?.totalPayments ? 'installment' : 'subscription',
+  );
+  const [totalPaymentsText, setTotalPaymentsText] = useState(() =>
+    editingRule?.totalPayments ? String(editingRule.totalPayments) : '12',
+  );
+  const [paidCountText, setPaidCountText] = useState(() =>
+    editingRule?.totalPayments ? String(editingRule.paidCount) : '0',
+  );
   const [openMenu, setOpenMenu] = useState<'currency' | 'cycle' | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,14 +107,27 @@ export function SubscriptionFormModal({
       (p) => p.symbol === currencyCode || p.code === currencyCode,
     )?.label ?? currencyCode;
 
+  const parsedAmountMinor = parseMoneyToMinor(amountText, currencyDecimals);
+  const parsedTotalPayments = Number.parseInt(totalPaymentsText.trim(), 10);
+  const parsedPaidCount = paidCountText.trim()
+    ? Number.parseInt(paidCountText.trim(), 10)
+    : 0;
+  const remainingPayments =
+    planType === 'installment' &&
+    Number.isInteger(parsedTotalPayments) &&
+    parsedTotalPayments >= 1 &&
+    Number.isInteger(parsedPaidCount) &&
+    parsedPaidCount >= 0
+      ? Math.max(0, parsedTotalPayments - parsedPaidCount)
+      : null;
+
   async function handleSave() {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError('Enter a subscription name.');
+      setError('Enter a name.');
       return;
     }
-    const amountMinor = parseMoneyToMinor(amountText, currencyDecimals);
-    if (!amountMinor || amountMinor <= 0) {
+    if (!parsedAmountMinor || parsedAmountMinor <= 0) {
       setError('Enter a valid amount.');
       return;
     }
@@ -117,19 +139,35 @@ export function SubscriptionFormModal({
       setError('Select a category.');
       return;
     }
+    if (planType === 'installment') {
+      if (!Number.isInteger(parsedTotalPayments) || parsedTotalPayments < 1) {
+        setError('Enter total payments (at least 1).');
+        return;
+      }
+      if (
+        !Number.isInteger(parsedPaidCount) ||
+        parsedPaidCount < 0 ||
+        parsedPaidCount > parsedTotalPayments
+      ) {
+        setError('Already paid must be between 0 and total payments.');
+        return;
+      }
+    }
 
     setError(null);
     setSaving(true);
     try {
       const payload = {
         name: trimmedName,
-        amountMinor,
+        amountMinor: parsedAmountMinor,
         currencyCode,
         currencyDecimals,
         accountId,
         categoryId,
         frequency,
         nextRunAt,
+        totalPayments: planType === 'installment' ? parsedTotalPayments : null,
+        paidCount: planType === 'installment' ? parsedPaidCount : 0,
       };
       if (editingRule) {
         await recurringRepo.updateSubscription(editingRule.id, payload);
@@ -165,7 +203,7 @@ export function SubscriptionFormModal({
           >
             <HStack className="mb-4 items-center justify-between">
               <Heading size="lg" bold className="text-foreground">
-                {editingRule ? 'Edit subscription' : 'Add subscription'}
+                {`${editingRule ? 'Edit' : 'Add'} ${planType}`}
               </Heading>
               <Pressable
                 onPress={onClose}
@@ -181,15 +219,44 @@ export function SubscriptionFormModal({
               keyboardShouldPersistTaps="handled"
             >
               <VStack space="md" className="pb-4">
+                <HStack space="xs" className="rounded-xl border border-border bg-card p-1">
+                  {(['subscription', 'installment'] as const).map((mode) => {
+                    const active = planType === mode;
+                    return (
+                      <Pressable
+                        key={mode}
+                        onPress={() => setPlanType(mode)}
+                        className={`flex-1 items-center rounded-lg py-2 ${
+                          active ? 'bg-primary' : 'bg-transparent'
+                        }`}
+                      >
+                        <Text
+                          size="xs"
+                          bold
+                          className={
+                            active ? 'text-primary-foreground' : 'text-muted-foreground'
+                          }
+                        >
+                          {mode === 'subscription' ? 'Subscription' : 'Installment'}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </HStack>
+
                 <VStack space="xs">
                   <Text size="xs" className="font-medium text-muted-foreground">
-                    Service name
+                    {planType === 'installment' ? 'Item or plan name' : 'Service name'}
                   </Text>
                   <Input>
                     <InputField
                       value={name}
                       onChangeText={setName}
-                      placeholder="Netflix, iCloud, Spotify..."
+                      placeholder={
+                        planType === 'installment'
+                          ? 'MacBook Pro, Phone, Furniture...'
+                          : 'Netflix, iCloud, Spotify...'
+                      }
                       returnKeyType="next"
                     />
                   </Input>
@@ -306,6 +373,49 @@ export function SubscriptionFormModal({
                   ) : null}
                 </VStack>
 
+                {planType === 'installment' ? (
+                  <VStack space="xs">
+                    <HStack space="sm">
+                      <VStack space="xs" className="flex-1">
+                        <Text size="xs" className="font-medium text-muted-foreground">
+                          Total payments
+                        </Text>
+                        <Input>
+                          <InputField
+                            value={totalPaymentsText}
+                            onChangeText={setTotalPaymentsText}
+                            placeholder="24"
+                            keyboardType="number-pad"
+                          />
+                        </Input>
+                      </VStack>
+                      <VStack space="xs" className="flex-1">
+                        <Text size="xs" className="font-medium text-muted-foreground">
+                          Already paid
+                        </Text>
+                        <Input>
+                          <InputField
+                            value={paidCountText}
+                            onChangeText={setPaidCountText}
+                            placeholder="0"
+                            keyboardType="number-pad"
+                          />
+                        </Input>
+                      </VStack>
+                    </HStack>
+                    {remainingPayments !== null && parsedAmountMinor && parsedAmountMinor > 0 ? (
+                      <Text size="xs" className="text-muted-foreground">
+                        {remainingPayments} {remainingPayments === 1 ? 'payment' : 'payments'} left · Remaining:{' '}
+                        {formatMoney(
+                          remainingPayments * parsedAmountMinor,
+                          currencyCode,
+                          currencyDecimals,
+                        )}
+                      </Text>
+                    ) : null}
+                  </VStack>
+                ) : null}
+
                 <VStack space="xs">
                   <Text size="xs" className="font-medium text-muted-foreground">
                     Next billing date
@@ -401,7 +511,11 @@ export function SubscriptionFormModal({
                 >
                   {saving ? <ButtonSpinner /> : null}
                   <ButtonText>
-                    {editingRule ? 'Save changes' : 'Add subscription'}
+                    {editingRule
+                      ? 'Save changes'
+                      : planType === 'installment'
+                        ? 'Add installment'
+                        : 'Add subscription'}
                   </ButtonText>
                 </Button>
               </VStack>

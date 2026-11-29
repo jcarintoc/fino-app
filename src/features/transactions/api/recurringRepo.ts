@@ -34,6 +34,8 @@ export interface SubscriptionInput {
   categoryId: string | null;
   frequency: RecurringFrequency;
   nextRunAt: string;
+  totalPayments?: number | null;
+  paidCount?: number;
 }
 
 export interface RecurringRule {
@@ -51,6 +53,8 @@ export interface RecurringRule {
   dayOfMonth: number | null;
   nextRunAt: string;
   isActive: boolean;
+  totalPayments: number | null;
+  paidCount: number;
   createdAt: string;
   accountName: string;
   accountCurrencyCode: string;
@@ -75,6 +79,8 @@ interface RecurringQueryRow {
   day_of_month: number | null;
   next_run_at: string;
   is_active: number;
+  total_payments: number | null;
+  paid_count: number;
   created_at: string;
   account_name: string;
   account_currency_code: string;
@@ -181,6 +187,18 @@ export function formatRenewalCountdown(nextRunAt: string, now = new Date()): str
   return `In ${days} days`;
 }
 
+export function getInstallmentProgress(rule: RecurringRule) {
+  if (rule.totalPayments === null) return null;
+  const remainingPayments = Math.max(0, rule.totalPayments - rule.paidCount);
+  return {
+    totalPayments: rule.totalPayments,
+    remainingPayments,
+    remainingMinor: remainingPayments * rule.amountMinor,
+    progressValue: Math.min(100, Math.round((rule.paidCount / rule.totalPayments) * 100)),
+    isCompleted: rule.paidCount >= rule.totalPayments,
+  };
+}
+
 function mapRow(r: RecurringQueryRow): RecurringRule {
   const accountCurrencyCode = r.account_currency_code || '$';
   const accountCurrencyDecimals =
@@ -203,6 +221,8 @@ function mapRow(r: RecurringQueryRow): RecurringRule {
     dayOfMonth: r.day_of_month ?? null,
     nextRunAt: r.next_run_at,
     isActive: r.is_active === 1,
+    totalPayments: r.total_payments ?? null,
+    paidCount: r.paid_count ?? 0,
     createdAt: r.created_at,
     accountName: r.account_name,
     accountCurrencyCode,
@@ -253,12 +273,15 @@ export const recurringRepo = {
     const dayOfMonth = MONTH_STEP[input.frequency]
       ? new Date(input.nextRunAt).getDate()
       : null;
+    const totalPayments = input.totalPayments ?? null;
+    const paidCount = input.paidCount ?? 0;
+    const isActive = totalPayments !== null && paidCount >= totalPayments ? 0 : 1;
 
     await db.runAsync(
       `INSERT INTO recurring_rules (
         id, type, amount_minor, to_amount_minor, currency_code, currency_decimals,
-        account_id, to_account_id, category_id, note, frequency, day_of_month, next_run_at, is_active, created_at
-      ) VALUES (?, 'expense', ?, NULL, ?, ?, ?, NULL, ?, ?, ?, ?, ?, 1, ?);`,
+        account_id, to_account_id, category_id, note, frequency, day_of_month, next_run_at, is_active, total_payments, paid_count, created_at
+      ) VALUES (?, 'expense', ?, NULL, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       id,
       input.amountMinor,
       input.currencyCode,
@@ -269,6 +292,9 @@ export const recurringRepo = {
       input.frequency,
       dayOfMonth,
       input.nextRunAt,
+      isActive,
+      totalPayments,
+      paidCount,
       now,
     );
 
@@ -282,12 +308,16 @@ export const recurringRepo = {
     const dayOfMonth = MONTH_STEP[input.frequency]
       ? new Date(input.nextRunAt).getDate()
       : null;
+    const totalPayments = input.totalPayments ?? null;
+    const paidCount = input.paidCount ?? 0;
+    const completed = totalPayments !== null && paidCount >= totalPayments;
 
     await db.runAsync(
       `UPDATE recurring_rules
        SET amount_minor = ?, currency_code = ?, currency_decimals = ?,
            account_id = ?, category_id = ?, note = ?,
-           frequency = ?, day_of_month = ?, next_run_at = ?
+           frequency = ?, day_of_month = ?, next_run_at = ?,
+           total_payments = ?, paid_count = ?, is_active = CASE WHEN ? = 1 THEN 0 ELSE is_active END
        WHERE id = ?;`,
       input.amountMinor,
       input.currencyCode,
@@ -298,6 +328,9 @@ export const recurringRepo = {
       input.frequency,
       dayOfMonth,
       input.nextRunAt,
+      totalPayments,
+      paidCount,
+      completed ? 1 : 0,
       id,
     );
 
@@ -341,6 +374,8 @@ export const recurringRepo = {
         frequency: RecurringFrequency;
         day_of_month: number | null;
         next_run_at: string;
+        total_payments: number | null;
+        paid_count: number;
         account_currency_code: string;
         account_currency_decimals: number;
       }>(
@@ -404,8 +439,14 @@ export const recurringRepo = {
               ) ?? rule.amount_minor)
             : rule.amount_minor;
         let nextRun = rule.next_run_at;
+        let paidCount = rule.paid_count ?? 0;
+        const totalPayments = rule.total_payments ?? null;
         let iterations = 0;
         while (nextRun <= nowIso && iterations < 60) {
+          if (totalPayments !== null && paidCount >= totalPayments) {
+            await db.runAsync('UPDATE recurring_rules SET is_active = 0 WHERE id = ?;', rule.id);
+            break;
+          }
           await transactionRepo.create({
             type: rule.type,
             amountMinor: debitAmountMinor,
@@ -418,12 +459,17 @@ export const recurringRepo = {
           });
           createdCount += 1;
           iterations += 1;
+          paidCount += 1;
           nextRun = nextRunAfter(nextRun, rule.frequency, rule.day_of_month);
+          const completed = totalPayments !== null && paidCount >= totalPayments;
           await db.runAsync(
-            'UPDATE recurring_rules SET next_run_at = ? WHERE id = ?;',
+            'UPDATE recurring_rules SET next_run_at = ?, paid_count = ?, is_active = ? WHERE id = ?;',
             nextRun,
+            paidCount,
+            completed ? 0 : 1,
             rule.id,
           );
+          if (completed) break;
         }
       }
 
