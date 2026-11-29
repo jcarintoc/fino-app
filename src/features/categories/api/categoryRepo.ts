@@ -91,16 +91,34 @@ export const categoryRepo = {
 
   async update(
     id: string,
-    input: { name: string; monthlyBudgetMinor: number | null },
+    input: { name: string; icon: string; monthlyBudgetMinor: number | null },
   ): Promise<void> {
     const db = await getDb();
     await db.runAsync(
-      'UPDATE categories SET name = ?, monthly_budget_minor = ? WHERE id = ?;',
+      'UPDATE categories SET name = ?, icon = ?, monthly_budget_minor = ? WHERE id = ?;',
       input.name.trim(),
+      input.icon,
       input.monthlyBudgetMinor,
       id,
     );
     dbEvents.emit('categories');
+  },
+
+  async remove(id: string): Promise<void> {
+    const db = await getDb();
+    await db.withTransactionAsync(async () => {
+      await db.runAsync('UPDATE transactions SET category_id = NULL WHERE category_id = ?;', id);
+      await db.runAsync(
+        'UPDATE transaction_templates SET category_id = NULL WHERE category_id = ?;',
+        id,
+      );
+      await db.runAsync('UPDATE recurring_rules SET category_id = NULL WHERE category_id = ?;', id);
+      await db.runAsync('DELETE FROM categories WHERE id = ?;', id);
+    });
+    dbEvents.emit('categories');
+    dbEvents.emit('transactions');
+    dbEvents.emit('templates');
+    dbEvents.emit('recurring');
   },
 
   async reorder(orderedIds: string[]): Promise<void> {

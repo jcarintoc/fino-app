@@ -166,6 +166,27 @@ export async function initializeDatabase(): Promise<void> {
       });
     }
 
+    if (currentVersion < 8) {
+      const legacyToEmoji: [string, string][] = [
+        ['food', '🍔'],
+        ['groceries', '🛒'],
+        ['transport', '🚗'],
+        ['bills', '🧾'],
+        ['shopping', '🛍️'],
+        ['health', '💊'],
+        ['entertainment', '🎬'],
+        ['salary', '💰'],
+        ['freelance', '💻'],
+        ['gift', '🎁'],
+      ];
+      await db.withTransactionAsync(async () => {
+        for (const [legacyKey, emoji] of legacyToEmoji) {
+          await db.runAsync('UPDATE categories SET icon = ? WHERE icon = ?;', emoji, legacyKey);
+        }
+        await db.execAsync('PRAGMA user_version = 8;');
+      });
+    }
+
     await seedDatabase(db);
   })();
 

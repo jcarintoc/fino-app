@@ -12,29 +12,15 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { SettingsGroup } from '@/features/settings/components/SettingsList';
 import { EntityIcon } from '@/shared/components/EntityIcon';
-import { DEFAULT_ENTITY_COLOR, ICON_MAP } from '@/shared/constants/iconMap';
+import { DEFAULT_ENTITY_COLOR } from '@/shared/constants/iconMap';
 import { useSettings } from '@/shared/hooks/useSettings';
 
 import { categoryRepo } from '../api/categoryRepo';
 import { useCategories } from '../hooks/useCategories';
 import type { Category, CategoryType } from '../types/category.types';
 import { CategoryEditDialog } from './CategoryEditDialog';
+import { CategoryIconPicker } from './CategoryIconPicker';
 import { DraggableCategoryRow } from './DraggableCategoryRow';
-
-const CATEGORY_EMOJIS = [
-  '🍔',
-  '🛒',
-  '🚗',
-  '⚡',
-  '🛍️',
-  '💊',
-  '🎮',
-  '💼',
-  '💻',
-  '🎁',
-  '🏠',
-  '🏷️',
-];
 
 interface CategoryManagerProps {
   onDragStateChange?: (dragging: boolean) => void;
@@ -181,37 +167,13 @@ export function CategoryManager({ onDragStateChange }: CategoryManagerProps) {
           </HStack>
 
           {showEmojiPicker ? (
-            <VStack space="sm" className="rounded-xl border border-border bg-background p-3">
-              <Box className="flex-row flex-wrap gap-2">
-                {CATEGORY_EMOJIS.map((emoji) => {
-                  const active = icon === emoji;
-                  return (
-                    <Pressable
-                      key={emoji}
-                      onPress={() => {
-                        setIcon(emoji);
-                        setShowEmojiPicker(false);
-                      }}
-                      className={`h-10 w-10 items-center justify-center rounded-xl border ${
-                        active ? 'border-primary bg-accent' : 'border-border bg-card'
-                      }`}
-                    >
-                      <Text size="lg">{emoji}</Text>
-                    </Pressable>
-                  );
-                })}
-              </Box>
-              <Input className="h-10 rounded-xl bg-card">
-                <InputField
-                  value={icon in ICON_MAP || CATEGORY_EMOJIS.includes(icon) ? '' : icon}
-                  onChangeText={(val) => {
-                    if (val) setIcon(val);
-                  }}
-                  placeholder="Or pick any emoji from keyboard..."
-                  maxLength={4}
-                />
-              </Input>
-            </VStack>
+            <CategoryIconPicker
+              value={icon}
+              onSelect={(emoji) => {
+                setIcon(emoji);
+                setShowEmojiPicker(false);
+              }}
+            />
           ) : null}
 
           <Button

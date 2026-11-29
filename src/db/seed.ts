@@ -10,16 +10,16 @@ interface DefaultCategorySeed {
 }
 
 const DEFAULT_CATEGORIES: DefaultCategorySeed[] = [
-  { name: 'Food & Dining', type: 'expense', icon: 'food', color: '#F59E0B', sortOrder: 1 },
-  { name: 'Groceries', type: 'expense', icon: 'groceries', color: '#10B981', sortOrder: 2 },
-  { name: 'Transport', type: 'expense', icon: 'transport', color: '#3B82F6', sortOrder: 3 },
-  { name: 'Bills & Utilities', type: 'expense', icon: 'bills', color: '#EF4444', sortOrder: 4 },
-  { name: 'Shopping', type: 'expense', icon: 'shopping', color: '#EC4899', sortOrder: 5 },
-  { name: 'Health', type: 'expense', icon: 'health', color: '#06B6D4', sortOrder: 6 },
-  { name: 'Entertainment', type: 'expense', icon: 'entertainment', color: '#8B5CF6', sortOrder: 7 },
-  { name: 'Salary', type: 'income', icon: 'salary', color: '#10B981', sortOrder: 1 },
-  { name: 'Freelance', type: 'income', icon: 'freelance', color: '#3B82F6', sortOrder: 2 },
-  { name: 'Gift & Other', type: 'income', icon: 'gift', color: '#8B5CF6', sortOrder: 3 },
+  { name: 'Food & Dining', type: 'expense', icon: '🍔', color: '#F59E0B', sortOrder: 1 },
+  { name: 'Groceries', type: 'expense', icon: '🛒', color: '#10B981', sortOrder: 2 },
+  { name: 'Transport', type: 'expense', icon: '🚗', color: '#3B82F6', sortOrder: 3 },
+  { name: 'Bills & Utilities', type: 'expense', icon: '🧾', color: '#EF4444', sortOrder: 4 },
+  { name: 'Shopping', type: 'expense', icon: '🛍️', color: '#EC4899', sortOrder: 5 },
+  { name: 'Health', type: 'expense', icon: '💊', color: '#06B6D4', sortOrder: 6 },
+  { name: 'Entertainment', type: 'expense', icon: '🎬', color: '#8B5CF6', sortOrder: 7 },
+  { name: 'Salary', type: 'income', icon: '💰', color: '#10B981', sortOrder: 1 },
+  { name: 'Freelance', type: 'income', icon: '💻', color: '#3B82F6', sortOrder: 2 },
+  { name: 'Gift & Other', type: 'income', icon: '🎁', color: '#8B5CF6', sortOrder: 3 },
 ];
 
 /**
