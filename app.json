@@ -17,7 +17,11 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.jcarintoc.finoapp",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ]
     },
     "web": {
       "output": "server",
@@ -119,6 +123,12 @@
       "eas": {
         "projectId": "1eaa308b-0493-4202-86a5-003a36f165bc"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/1eaa308b-0493-4202-86a5-003a36f165bc"
     }
   }
 }
