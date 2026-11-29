@@ -2,8 +2,6 @@ import {
   IconAlertTriangle,
   IconChevronLeft,
   IconChevronRight,
-  IconTrendingDown,
-  IconTrendingUp,
 } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React from 'react';
@@ -22,6 +20,10 @@ import { useSettings } from '@/shared/hooks/useSettings';
 import { formatTime, getDayLabel, toLocalDateKey } from '@/shared/utils/date';
 import { percentChange } from '@/shared/utils/money';
 
+import {
+  CategoryDonutChart,
+  getCategorySliceColor,
+} from '../components/CategoryDonutChart';
 import { CategoryProgressBar } from '../components/CategoryProgressBar';
 import { useMonthlyAnalytics } from '../hooks/useMonthlyAnalytics';
 
@@ -80,48 +82,15 @@ export function AnalyticsScreen() {
         </HStack>
       </Card>
 
-      <Card className="rounded-2xl">
-        <VStack space="xs">
-          <Text
-            size="xs"
-            className="font-medium uppercase tracking-wider text-muted-foreground"
-          >
-            Monthly Total Spend
-          </Text>
-          <DualMoneyText
-            amountMinor={breakdown.totalExpenseMinor}
-            currencySymbol={settings.currencySymbol}
-            currencyDecimals={settings.currencyDecimals}
-            settings={settings}
-            hideBalances={settings.hideBalances}
-            align="left"
-            primarySize="3xl"
-          />
-          {totalMomDelta !== null ? (
-            <HStack space="xs" className="items-center">
-              {totalMomDelta !== 0 ? (
-                <Icon
-                  as={totalMomDelta > 0 ? IconTrendingUp : IconTrendingDown}
-                  size="xs"
-                  className={totalMomDelta > 0 ? 'text-destructive' : 'text-success'}
-                />
-              ) : null}
-              <Text
-                size="xs"
-                className={`tabular-nums ${
-                  totalMomDelta > 0
-                    ? 'text-destructive'
-                    : totalMomDelta < 0
-                      ? 'text-success'
-                      : 'text-muted-foreground'
-                }`}
-              >
-                {Math.abs(totalMomDelta)}% vs {prevMonthShort}
-              </Text>
-            </HStack>
-          ) : null}
-        </VStack>
-      </Card>
+      <CategoryDonutChart
+        totalExpenseMinor={breakdown.totalExpenseMinor}
+        categories={breakdown.categories}
+        selectedCategoryId={selectedCategoryId}
+        onSelectCategory={toggleCategory}
+        totalMomDelta={totalMomDelta}
+        prevMonthShort={prevMonthShort}
+        settings={settings}
+      />
 
       {overBudgetCategories.length > 0 ? (
         <Card size="sm" className="rounded-2xl border-destructive/40 bg-destructive/10 px-4 py-3">
@@ -158,10 +127,11 @@ export function AnalyticsScreen() {
         </Card>
       ) : (
         <VStack space="sm">
-          {breakdown.categories.map((cat) => (
+          {breakdown.categories.map((cat, idx) => (
             <CategoryProgressBar
               key={cat.categoryId}
               item={cat}
+              sliceColor={getCategorySliceColor(cat, idx, breakdown.categories)}
               previousMinor={previousByCategory.get(cat.categoryId)}
               settings={settings}
               selected={cat.categoryId === selectedCategoryId}

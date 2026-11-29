@@ -18,6 +18,7 @@ import type { CategoryBreakdownItem } from '../api/analyticsRepo';
 
 interface CategoryProgressBarProps {
   item: CategoryBreakdownItem;
+  sliceColor: string;
   previousMinor?: number;
   settings: AppSettings;
   selected: boolean;
@@ -26,6 +27,7 @@ interface CategoryProgressBarProps {
 
 export function CategoryProgressBar({
   item,
+  sliceColor,
   previousMinor,
   settings,
   selected,
@@ -33,12 +35,10 @@ export function CategoryProgressBar({
 }: CategoryProgressBarProps) {
   const momDelta =
     previousMinor !== undefined ? percentChange(item.totalMinor, previousMinor) : null;
-  const progressValue =
-    item.budgetMinor !== null
-      ? item.budgetPercentage
-        ? Math.min(Math.max(item.budgetPercentage, 3), 100)
-        : 0
-      : Math.max(item.percentage, 3);
+  const budgetProgressValue =
+    item.budgetMinor !== null && item.budgetPercentage
+      ? Math.min(Math.max(item.budgetPercentage, 3), 100)
+      : 0;
 
   return (
     <Pressable
@@ -67,6 +67,10 @@ export function CategoryProgressBar({
             </Box>
             <VStack className="flex-1">
               <HStack space="xs" className="items-center">
+                <Box
+                  style={{ backgroundColor: sliceColor }}
+                  className="h-2.5 w-2.5 rounded-full"
+                />
                 <Text
                   size="sm"
                   bold
@@ -142,9 +146,13 @@ export function CategoryProgressBar({
           </VStack>
         </HStack>
 
-        <Progress value={progressValue} className="bg-muted">
-          <ProgressFilledTrack className={item.isOverBudget ? 'bg-destructive' : 'bg-primary'} />
-        </Progress>
+        {item.budgetMinor !== null ? (
+          <Progress value={budgetProgressValue} className="bg-muted">
+            <ProgressFilledTrack
+              className={item.isOverBudget ? 'bg-destructive' : 'bg-primary'}
+            />
+          </Progress>
+        ) : null}
       </VStack>
     </Pressable>
   );
