@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useState } from "react";
 import { StyleSheet } from "react-native";
 
 import { HStack } from "@/components/ui/hstack";
@@ -38,7 +39,8 @@ export function WalletCard({
   onPress,
   className = "",
 }: WalletCardProps) {
-  const hasSkin = Boolean(wallet.skinUri);
+  const [failedSkinUri, setFailedSkinUri] = useState<string | null>(null);
+  const hasSkin = Boolean(wallet.skinUri) && failedSkinUri !== wallet.skinUri;
   const hasCustomHex = !hasSkin && isValidHexColor(wallet.color);
   const ink = hasCustomHex
     ? isLightHexColor(wallet.color)
@@ -71,6 +73,7 @@ export function WalletCard({
           source={{ uri: wallet.skinUri }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
+          onError={() => setFailedSkinUri(wallet.skinUri)}
         />
       ) : (
         <>

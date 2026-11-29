@@ -97,6 +97,15 @@ export interface BackupPayload {
   };
 }
 
+function existingSkinUri(uri: string | null | undefined): string | null {
+  if (!uri) return null;
+  try {
+    return new File(uri).exists ? uri : null;
+  } catch {
+    return null;
+  }
+}
+
 function isValidBackup(value: unknown): value is BackupPayload {
   if (!value || typeof value !== 'object') return false;
   const v = value as Partial<BackupPayload>;
@@ -205,7 +214,7 @@ export const backupService = {
           a.initial_balance_minor,
           a.icon,
           a.color,
-          a.skin_uri ?? null,
+          existingSkinUri(a.skin_uri),
           a.include_in_total,
           a.is_archived,
           a.created_at,
