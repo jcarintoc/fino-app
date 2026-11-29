@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { TransactionForm } from '@/features/transactions/components/TransactionForm';
+import { TransactionDetailScreen } from '@/features/transactions/screens/TransactionDetailScreen';
 
-export default function EditTransactionRoute() {
+export default function TransactionDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <TransactionForm transactionId={id} />;
+  if (!id) return null;
+  return <TransactionDetailScreen transactionId={id} />;
 }

@@ -151,8 +151,9 @@ export default function RootLayout() {
             name="transaction/new"
             options={{ presentation: 'modal' }}
           />
+          <Stack.Screen name="transaction/[id]" />
           <Stack.Screen
-            name="transaction/[id]"
+            name="transaction/edit/[id]"
             options={{ presentation: 'modal' }}
           />
           <Stack.Screen

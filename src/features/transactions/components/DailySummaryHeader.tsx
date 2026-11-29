@@ -29,18 +29,18 @@ export function DailySummaryHeader({
       {/* Back card (topmost peek) */}
       <Box
         pointerEvents="none"
-        className="absolute left-6 right-6 top-0 h-16 rounded-3xl bg-neutral-500 dark:bg-neutral-600"
+        className="absolute left-6 right-6 top-0 h-16 rounded-3xl bg-neutral-500 dark:bg-neutral-500"
       />
 
       {/* Middle card */}
       <Box
         pointerEvents="none"
-        className="absolute left-3 right-3 top-2.5 h-16 rounded-3xl bg-neutral-700 dark:bg-neutral-500"
+        className="absolute left-3 right-3 top-2.5 h-16 rounded-3xl bg-neutral-700 dark:bg-neutral-400"
       />
 
       {/* Foreground main card */}
       <Box
-        className="w-full overflow-hidden rounded-3xl bg-primary dark:bg-neutral-400  p-5 shadow-sm"
+        className="w-full overflow-hidden rounded-3xl bg-primary dark:bg-neutral-300  p-5 shadow-sm"
         style={{ minHeight: 230 }}
       >
         <VStack className="flex-1 justify-between">

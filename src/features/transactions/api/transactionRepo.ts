@@ -152,6 +152,15 @@ export const transactionRepo = {
     return rows.map(mapDetailRow);
   },
 
+  async getDetailById(id: string): Promise<TransactionWithDetails | null> {
+    const db = await getDb();
+    const row = await db.getFirstAsync<TransactionDetailRow>(
+      `${DETAIL_SELECT} WHERE t.id = ?;`,
+      id,
+    );
+    return row ? mapDetailRow(row) : null;
+  },
+
   async getById(id: string): Promise<Transaction | null> {
     const db = await getDb();
     const row = await db.getFirstAsync<{
