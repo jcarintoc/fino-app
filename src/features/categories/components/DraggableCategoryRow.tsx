@@ -11,6 +11,7 @@ import Animated, {
 import { Box } from '@/components/ui/box';
 import { Button, ButtonIcon } from '@/components/ui/button';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { EntityIcon } from '@/shared/components/EntityIcon';
@@ -111,7 +112,7 @@ export function DraggableCategoryRow({
                 className="h-9 w-7 items-center justify-center"
                 accessibilityLabel={`Drag to reorder ${category.name}`}
               >
-                <IconGripVertical size={18} className="text-muted-foreground" />
+                <Icon as={IconGripVertical} size="sm" className="text-muted-foreground" />
               </Box>
             </GestureDetector>
           ) : null}

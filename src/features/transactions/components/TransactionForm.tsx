@@ -1,9 +1,7 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import {
   IconAlertCircle,
-  IconCalculator,
   IconCalendar,
-  IconCheck,
   IconClock,
   IconNote,
   IconTrash,
@@ -11,8 +9,13 @@ import {
 } from '@tabler/icons-react-native';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, useColorScheme } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  TextInput,
+  useColorScheme,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -51,7 +54,6 @@ import {
 import { templateRepo } from '../api/templateRepo';
 import { transactionRepo } from '../api/transactionRepo';
 import type { TransactionInput, TransactionType } from '../types/transaction.types';
-import { Numpad } from './Numpad';
 import { TemplateBar } from './TemplateBar';
 
 interface TransactionFormProps {
@@ -79,6 +81,27 @@ function validateInput(input: TransactionInput): string | null {
   return null;
 }
 
+function sanitizeAmountText(
+  raw: string,
+  allowDecimal: boolean,
+  maxDecimals: number,
+): string {
+  const normalized = raw.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+  if (!allowDecimal) {
+    return normalized.replace(/\./g, '').slice(0, 12);
+  }
+  const dotIndex = normalized.indexOf('.');
+  if (dotIndex === -1) {
+    return normalized.slice(0, 12);
+  }
+  const intPart = normalized.slice(0, dotIndex).slice(0, 12);
+  const decPart = normalized
+    .slice(dotIndex + 1)
+    .replace(/\./g, '')
+    .slice(0, maxDecimals);
+  return `${intPart || '0'}.${decPart}`;
+}
+
 export function TransactionForm({ transactionId, initialType }: TransactionFormProps) {
   const isEditing = Boolean(transactionId);
   const isDark = useColorScheme() === 'dark';
@@ -90,7 +113,7 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
   const [amountText, setAmountText] = useState('0');
   const [toAmountText, setToAmountText] = useState('');
   const [toAmountEdited, setToAmountEdited] = useState(false);
-  const [showNumpad, setShowNumpad] = useState(false);
+  const amountInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
   const effectiveAccountId = accountId ?? (isEditing ? null : settings.lastAccountId);
@@ -229,11 +252,6 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
         ? 'text-info'
         : 'text-foreground';
 
-  function handleAmountPress() {
-    Keyboard.dismiss();
-    setShowNumpad((prev) => !prev);
-  }
-
   const parsedAmountMinor = parseMoneyToMinor(amountText, activeCurrencyDecimals) ?? 0;
   const amountCounterpart =
     parsedAmountMinor > 0
@@ -332,50 +350,49 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
         ) : null}
 
         <Pressable
-          onPress={handleAmountPress}
+          onPress={() => amountInputRef.current?.focus()}
           accessibilityRole="button"
           accessibilityLabel="Enter amount"
-          className={`mb-4 rounded-2xl border bg-card px-4 py-4 data-[active=true]:opacity-90 ${
-            showNumpad ? 'border-primary' : 'border-border'
-          }`}
+          className="mb-4 rounded-2xl border border-border bg-card px-4 py-4"
         >
-          <HStack className="items-center justify-between">
-            <VStack>
-              <HStack space="xs" className="items-baseline">
-                <Text size="xl" bold className="text-muted-foreground">
-                  {activeCurrencySymbol}
-                </Text>
-                <Heading size="4xl" bold className={`tabular-nums tracking-tight ${amountColor}`}>
-                  {amountText}
-                </Heading>
-              </HStack>
-              {amountCounterpart ? (
-                <Text size="xs" className="mt-0.5 tabular-nums text-muted-foreground">
-                  ≈ {formatMoney(amountCounterpart.minor, amountCounterpart.symbol, amountCounterpart.decimals)}
-                </Text>
-              ) : null}
-            </VStack>
-            <HStack
-              space="xs"
-              className={`items-center rounded-lg px-2.5 py-1.5 ${
-                showNumpad ? 'bg-primary/10' : 'bg-muted'
-              }`}
-            >
-              <Icon
-                as={showNumpad ? IconCheck : IconCalculator}
-                size="xs"
-                className={showNumpad ? 'text-primary' : 'text-muted-foreground'}
-              />
-              <Text
-                size="xs"
-                className={`font-medium ${
-                  showNumpad ? 'text-primary' : 'text-muted-foreground'
-                }`}
-              >
-                {showNumpad ? 'Done' : 'Amount'}
+          <VStack>
+            <HStack space="xs" className="items-baseline">
+              <Text size="xl" bold className="text-muted-foreground">
+                {activeCurrencySymbol}
               </Text>
+              <TextInput
+                ref={amountInputRef}
+                value={amountText}
+                onChangeText={(raw) => {
+                  setAmountText(
+                    sanitizeAmountText(
+                      raw,
+                      activeCurrencyDecimals > 0,
+                      activeCurrencyDecimals,
+                    ),
+                  );
+                  if (error) setError(null);
+                }}
+                onFocus={() => {
+                  setPickerMode(null);
+                  if (amountText === '0') setAmountText('');
+                }}
+                onBlur={() => {
+                  if (!amountText.trim()) setAmountText('0');
+                }}
+                placeholder="0"
+                keyboardType="decimal-pad"
+                returnKeyType="done"
+                accessibilityLabel="Amount"
+                className={`flex-1 py-0 text-4xl font-bold tabular-nums tracking-tight ${amountColor}`}
+              />
             </HStack>
-          </HStack>
+            {amountCounterpart ? (
+              <Text size="xs" className="mt-0.5 tabular-nums text-muted-foreground">
+                ≈ {formatMoney(amountCounterpart.minor, amountCounterpart.symbol, amountCounterpart.decimals)}
+              </Text>
+            ) : null}
+          </VStack>
         </Pressable>
 
         <ScrollView
@@ -429,7 +446,6 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
                           setToAmountText(val);
                           if (error) setError(null);
                         }}
-                        onFocus={() => setShowNumpad(false)}
                         keyboardType="decimal-pad"
                         placeholder="0.00"
                       />
@@ -468,7 +484,6 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
                   value={note}
                   onChangeText={setNote}
                   onFocus={() => {
-                    setShowNumpad(false);
                     requestAnimationFrame(() => {
                       scrollViewRef.current?.scrollToEnd({ animated: true });
                     });
@@ -500,7 +515,6 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
                     <Pressable
                       key={preset.label}
                       onPress={() => {
-                        setShowNumpad(false);
                         setTransactedAt((prev) => {
                           const cur = new Date(prev);
                           const next = new Date();
@@ -548,7 +562,6 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
                     key={item.mode}
                     onPress={() => {
                       Keyboard.dismiss();
-                      setShowNumpad(false);
                       setPickerMode((prev) => (prev === item.mode ? null : item.mode));
                     }}
                     className="flex-1 flex-row items-center justify-between rounded-full border border-border bg-card px-4 py-2.5 data-[active=true]:bg-muted"
@@ -643,23 +656,6 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
                 {error}
               </Text>
             </HStack>
-          ) : null}
-
-          {showNumpad ? (
-            <Animated.View
-              entering={FadeInDown.duration(180)}
-              exiting={FadeOutDown.duration(140)}
-            >
-              <Numpad
-                value={amountText}
-                onChange={(next) => {
-                  setAmountText(next);
-                  if (error) setError(null);
-                }}
-                allowDecimal={activeCurrencyDecimals > 0}
-                maxDecimals={activeCurrencyDecimals}
-              />
-            </Animated.View>
           ) : null}
 
           <Button
