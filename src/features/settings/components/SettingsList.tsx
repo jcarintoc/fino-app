@@ -19,11 +19,12 @@ import type { TablerIconComponent } from "@/shared/constants/iconMap";
 
 interface SettingsHeaderProps {
   title: string;
+  right?: React.ReactNode;
 }
 
-export function SettingsHeader({ title }: SettingsHeaderProps) {
+export function SettingsHeader({ title, right }: SettingsHeaderProps) {
   return (
-    <HStack className="items-center pb-1">
+    <HStack className="items-center justify-between pb-1">
       <HStack space="sm" className="flex-1 items-center pr-2">
         <Button
           variant="ghost"
@@ -44,6 +45,7 @@ export function SettingsHeader({ title }: SettingsHeaderProps) {
           {title}
         </Heading>
       </HStack>
+      {right}
     </HStack>
   );
 }

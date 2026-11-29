@@ -27,22 +27,10 @@ import { Box } from '@/components/ui/box';
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
-import { ChevronDownIcon, Icon } from '@/components/ui/icon';
+import { Icon } from '@/components/ui/icon';
 import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { ScrollView } from '@/components/ui/scroll-view';
-import {
-  Select,
-  SelectBackdrop,
-  SelectContent,
-  SelectDragIndicator,
-  SelectDragIndicatorWrapper,
-  SelectIcon,
-  SelectInput,
-  SelectItem,
-  SelectPortal,
-  SelectTrigger,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -60,11 +48,6 @@ import {
   parseMoneyToMinor,
 } from '@/shared/utils/money';
 
-import {
-  RECURRING_FREQUENCIES,
-  recurringRepo,
-  type RecurringFrequency,
-} from '../api/recurringRepo';
 import { templateRepo } from '../api/templateRepo';
 import { transactionRepo } from '../api/transactionRepo';
 import type { TransactionInput, TransactionType } from '../types/transaction.types';
@@ -118,7 +101,6 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveAsTemplate, setSaveAsTemplate] = useState(false);
-  const [repeatFrequency, setRepeatFrequency] = useState<RecurringFrequency | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
@@ -215,10 +197,6 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
         await transactionRepo.update(transactionId, input);
       } else {
         await transactionRepo.create(input);
-        if (repeatFrequency) {
-          await recurringRepo.create(input, repeatFrequency, transactedAt);
-          await recurringRepo.runDue();
-        }
         if (saveAsTemplate) {
           const fallbackLabel = type === 'transfer' ? 'Transfer' : 'Quick Entry';
           await templateRepo.create(note.trim() || fallbackLabel, input);
@@ -634,46 +612,6 @@ export function TransactionForm({ transactionId, initialType }: TransactionFormP
 
             {!isEditing ? (
               <VStack space="sm">
-                <HStack className="items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
-                  <VStack className="flex-1 pr-3">
-                    <Text size="xs" className="font-medium text-foreground">
-                      Repeat
-                    </Text>
-                    <Text size="2xs" className="text-muted-foreground">
-                      Automatically log on schedule
-                    </Text>
-                  </VStack>
-                  <Select
-                    selectedValue={repeatFrequency ?? 'off'}
-                    initialLabel={
-                      repeatFrequency
-                        ? RECURRING_FREQUENCIES.find((f) => f.key === repeatFrequency)?.label
-                        : 'Off'
-                    }
-                    onValueChange={(val) =>
-                      setRepeatFrequency(val === 'off' ? null : (val as RecurringFrequency))
-                    }
-                    className="w-36"
-                  >
-                    <SelectTrigger variant="outline" size="md">
-                      <SelectInput placeholder="Select option" />
-                      <SelectIcon className="mr-3" as={ChevronDownIcon} />
-                    </SelectTrigger>
-                    <SelectPortal>
-                      <SelectBackdrop />
-                      <SelectContent>
-                        <SelectDragIndicatorWrapper>
-                          <SelectDragIndicator />
-                        </SelectDragIndicatorWrapper>
-                        <SelectItem label="Off" value="off" />
-                        {RECURRING_FREQUENCIES.map((freq) => (
-                          <SelectItem key={freq.key} label={freq.label} value={freq.key} />
-                        ))}
-                      </SelectContent>
-                    </SelectPortal>
-                  </Select>
-                </HStack>
-
                 <HStack className="items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
                   <VStack className="flex-1 pr-3">
                     <Text size="xs" className="font-medium text-foreground">

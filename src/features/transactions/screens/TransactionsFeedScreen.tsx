@@ -1,6 +1,14 @@
-import { IconAlertTriangle, IconFileSpreadsheet, IconReceipt, IconSearch, IconX } from '@tabler/icons-react-native';
+import {
+  IconAlertTriangle,
+  IconChevronRight,
+  IconFileSpreadsheet,
+  IconReceipt,
+  IconRepeat,
+  IconSearch,
+  IconX,
+} from '@tabler/icons-react-native';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { SectionList } from 'react-native';
 
 import { Box } from '@/components/ui/box';
@@ -14,8 +22,16 @@ import { VStack } from '@/components/ui/vstack';
 import { useBudgetAlerts } from '@/features/analytics/hooks/useBudgetAlerts';
 import { csvService } from '@/features/backup/csvService';
 import { ScreenContainer } from '@/shared/components/ScreenContainer';
+import { dbEvents } from '@/shared/events/dbEvents';
 import { useSettings } from '@/shared/hooks/useSettings';
 import { formatMoney } from '@/shared/utils/money';
+
+import {
+  formatRenewalCountdown,
+  recurringRepo,
+  totalMonthlyMinor,
+  type RecurringRule,
+} from '../api/recurringRepo';
 
 import { DailySummaryHeader } from '../components/DailySummaryHeader';
 import { TransactionCommandModal } from '../components/TransactionCommandModal';
@@ -47,6 +63,20 @@ export function TransactionsFeedScreen() {
   );
   const { settings, updateSetting } = useSettings();
   const overBudgetCategories = useBudgetAlerts();
+  const [activeSubscriptions, setActiveSubscriptions] = useState<RecurringRule[]>([]);
+
+  const loadSubscriptions = useCallback(async () => {
+    const list = await recurringRepo.list();
+    setActiveSubscriptions(list.filter((r) => r.isActive));
+  }, []);
+
+  useEffect(() => {
+    void Promise.resolve().then(loadSubscriptions);
+    return dbEvents.subscribe('recurring', loadSubscriptions);
+  }, [loadSubscriptions]);
+
+  const nextSubscription = activeSubscriptions[0] ?? null;
+  const monthlySubscriptionsMinor = totalMonthlyMinor(activeSubscriptions, settings);
 
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
@@ -108,6 +138,53 @@ export function TransactionsFeedScreen() {
                 updateSetting('hide_balances', settings.hideBalances ? '0' : '1')
               }
             />
+
+            {!hasActiveFilters ? (
+              <Pressable
+                onPress={() => router.push('/settings/recurring')}
+                accessibilityRole="button"
+                accessibilityLabel="Open subscriptions"
+                className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-3.5 py-3 data-[active=true]:opacity-85"
+              >
+                <HStack space="sm" className="flex-1 items-center pr-2">
+                  <Box className="h-9 w-9 items-center justify-center rounded-xl bg-muted">
+                    <Icon as={IconRepeat} size="sm" className="text-foreground" />
+                  </Box>
+                  <VStack className="flex-1">
+                    <Text size="sm" bold className="text-foreground">
+                      Subscriptions
+                      {activeSubscriptions.length > 0
+                        ? ` · ${activeSubscriptions.length} active`
+                        : ''}
+                    </Text>
+                    <Text size="xs" className="text-muted-foreground" numberOfLines={1}>
+                      {nextSubscription
+                        ? `Next: ${nextSubscription.note || nextSubscription.categoryName || nextSubscription.accountName} · ${formatRenewalCountdown(nextSubscription.nextRunAt)}`
+                        : 'Track recurring bills & renewals'}
+                    </Text>
+                  </VStack>
+                </HStack>
+                <HStack space="xs" className="items-center">
+                  {activeSubscriptions.length > 0 ? (
+                    <VStack className="items-end">
+                      <Text size="sm" bold className="text-foreground">
+                        {settings.hideBalances
+                          ? '••••'
+                          : formatMoney(
+                              monthlySubscriptionsMinor,
+                              settings.currencySymbol,
+                              settings.currencyDecimals,
+                            )}
+                      </Text>
+                      <Text size="2xs" className="text-muted-foreground">
+                        /month
+                      </Text>
+                    </VStack>
+                  ) : null}
+                  <Icon as={IconChevronRight} size="sm" className="text-muted-foreground" />
+                </HStack>
+              </Pressable>
+            ) : null}
 
             {!hasActiveFilters && overBudgetCategories.length > 0 ? (
               <Pressable

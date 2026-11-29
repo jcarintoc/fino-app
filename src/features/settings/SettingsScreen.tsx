@@ -156,7 +156,7 @@ export function SettingsScreen() {
         />
         <SettingsRow
           icon={IconRepeat}
-          label="Recurring"
+          label="Subscriptions"
           value={String(activeRecurringCount)}
           onPress={() => router.push('/settings/recurring')}
         />

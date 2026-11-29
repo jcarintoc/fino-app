@@ -2,8 +2,10 @@ import * as Crypto from 'expo-crypto';
 
 import { getDb } from '@/db/client';
 import { dbEvents } from '@/shared/events/dbEvents';
+import type { AppSettings } from '@/shared/hooks/useSettings';
+import { convertBetweenCurrencies } from '@/shared/utils/money';
 
-import type { TransactionInput, TransactionType } from '../types/transaction.types';
+import type { TransactionType } from '../types/transaction.types';
 import { transactionRepo } from './transactionRepo';
 
 export type RecurringFrequency =
@@ -22,6 +24,15 @@ export const RECURRING_FREQUENCIES: { key: RecurringFrequency; label: string }[]
   { key: 'quarterly', label: 'Quarterly' },
   { key: 'yearly', label: 'Yearly' },
 ];
+
+export interface SubscriptionInput {
+  name: string;
+  amountMinor: number;
+  accountId: string;
+  categoryId: string | null;
+  frequency: RecurringFrequency;
+  nextRunAt: string;
+}
 
 export interface RecurringRule {
   id: string;
@@ -122,6 +133,44 @@ export function describeFrequency(frequency: RecurringFrequency, nextRunAt: stri
   return FREQUENCY_FORMATTERS[frequency](new Date(nextRunAt));
 }
 
+const MONTHLY_FACTORS: Record<RecurringFrequency, number> = {
+  daily: 365 / 12,
+  weekly: 52 / 12,
+  biweekly: 26 / 12,
+  monthly: 1,
+  quarterly: 1 / 3,
+  yearly: 1 / 12,
+};
+
+export function totalMonthlyMinor(rules: RecurringRule[], settings: AppSettings): number {
+  return rules.reduce((sum, rule) => {
+    const monthly = Math.round(rule.amountMinor * MONTHLY_FACTORS[rule.frequency]);
+    const converted = convertBetweenCurrencies(
+      monthly,
+      rule.accountCurrencyCode,
+      rule.accountCurrencyDecimals,
+      settings.currencySymbol,
+      settings.currencyDecimals,
+      settings,
+    );
+    return sum + (converted ?? monthly);
+  }, 0);
+}
+
+export function formatRenewalCountdown(nextRunAt: string, now = new Date()): string {
+  const target = new Date(nextRunAt);
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startTarget = new Date(
+    target.getFullYear(),
+    target.getMonth(),
+    target.getDate(),
+  ).getTime();
+  const days = Math.round((startTarget - startToday) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return `In ${days} days`;
+}
+
 function mapRow(r: RecurringQueryRow): RecurringRule {
   return {
     id: r.id,
@@ -170,38 +219,58 @@ export const recurringRepo = {
     return rows.map(mapRow);
   },
 
-  async create(
-    input: TransactionInput,
-    frequency: RecurringFrequency,
-    firstDateIso: string,
-  ): Promise<string> {
+  async createSubscription(input: SubscriptionInput): Promise<string> {
     const db = await getDb();
     const id = Crypto.randomUUID();
     const now = new Date().toISOString();
-    const dayOfMonth = MONTH_STEP[frequency] ? new Date(firstDateIso).getDate() : null;
-    const nextRunAt = nextRunAfter(firstDateIso, frequency, dayOfMonth);
+    const dayOfMonth = MONTH_STEP[input.frequency]
+      ? new Date(input.nextRunAt).getDate()
+      : null;
 
     await db.runAsync(
       `INSERT INTO recurring_rules (
         id, type, amount_minor, to_amount_minor, account_id, to_account_id,
         category_id, note, frequency, day_of_month, next_run_at, is_active, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?);`,
+      ) VALUES (?, 'expense', ?, NULL, ?, NULL, ?, ?, ?, ?, ?, 1, ?);`,
       id,
-      input.type,
       input.amountMinor,
-      input.type === 'transfer' ? (input.toAmountMinor ?? null) : null,
       input.accountId,
-      input.type === 'transfer' ? input.toAccountId : null,
-      input.type === 'transfer' ? null : input.categoryId,
-      input.note?.trim() || null,
-      frequency,
+      input.categoryId,
+      input.name.trim() || null,
+      input.frequency,
       dayOfMonth,
-      nextRunAt,
+      input.nextRunAt,
       now,
     );
 
     dbEvents.emit('recurring');
+    await this.runDue();
     return id;
+  },
+
+  async updateSubscription(id: string, input: SubscriptionInput): Promise<void> {
+    const db = await getDb();
+    const dayOfMonth = MONTH_STEP[input.frequency]
+      ? new Date(input.nextRunAt).getDate()
+      : null;
+
+    await db.runAsync(
+      `UPDATE recurring_rules
+       SET amount_minor = ?, account_id = ?, category_id = ?, note = ?,
+           frequency = ?, day_of_month = ?, next_run_at = ?
+       WHERE id = ?;`,
+      input.amountMinor,
+      input.accountId,
+      input.categoryId,
+      input.name.trim() || null,
+      input.frequency,
+      dayOfMonth,
+      input.nextRunAt,
+      id,
+    );
+
+    dbEvents.emit('recurring');
+    await this.runDue();
   },
 
   async setActive(id: string, active: boolean): Promise<void> {
