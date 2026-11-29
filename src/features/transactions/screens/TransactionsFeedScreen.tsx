@@ -417,7 +417,7 @@ export function TransactionsFeedScreen() {
                     <Text
                       size="xs"
                       bold
-                      className="uppercase tracking-wider text-foreground"
+                      className="uppercase tracking-wider text-foreground mb-2"
                     >
                       {section.title}
                     </Text>
@@ -438,7 +438,7 @@ export function TransactionsFeedScreen() {
                     ) : null}
                   </HStack>
                 </VStack>
-                <VStack className="gap-5">
+                <VStack className="gap-7">
                   {section.data.map((item) => (
                     <TransactionRow
                       key={item.id}
